@@ -13,7 +13,7 @@ Mais as telas de **admin**, que gerenciam sessões e projetos sem ver nomes nem 
 arquivos.
 
 > **Status:** proposta de arquitetura, sem código. O protótipo navegável das telas está no
-> repositório serverScripts, em `docs/v3/prototipo/index.html`.
+> repositório serverScripts.INFRA, em `docs/plano/prototipo/index.html`.
 
 ## Onde este repositório se encaixa
 
@@ -22,7 +22,7 @@ arquivos.
 | trem.FRONT | o **shell**: login no authentik, layout, tema, menu, Ctrl K. Carrega este remoto |
 | **serverScripts.FRONT** (este) | as telas do produto, publicadas como remoto Module Federation |
 | serverScripts.API | a `scripts-api`, única API que este front chama |
-| serverScripts | a plataforma (Slurm, JupyterHub, IDEs). O plano geral está em `docs/v3/` |
+| serverScripts.INFRA | a plataforma (Slurm, JupyterHub, IDEs). O plano geral está em `docs/plano/` |
 
 ## Documentação
 

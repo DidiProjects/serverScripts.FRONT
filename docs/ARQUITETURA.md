@@ -1,7 +1,7 @@
 # serverScripts.FRONT: arquitetura
 
 Proposta de arquitetura do portal. As decisões de produto estão no plano da plataforma
-(`serverScripts/docs/v3/ARQUITETURA.md`); o contrato da API, em `serverScripts.API/docs/API.md`.
+(`serverScripts.INFRA/docs/plano/ARQUITETURA.md`); o contrato da API, em `serverScripts.API/docs/API.md`.
 
 ---
 

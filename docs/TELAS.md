@@ -1,7 +1,7 @@
 # serverScripts.FRONT: telas
 
 Especificação de cada tela. A referência visual é o protótipo navegável
-(`serverScripts/docs/v3/prototipo/index.html`); aqui ficam as regras, os estados e os textos.
+(`serverScripts.INFRA/docs/plano/prototipo/index.html`); aqui ficam as regras, os estados e os textos.
 Rotas da API: `serverScripts.API/docs/API.md`.
 
 Convenções de texto: português, voz ativa, botão diz o que acontece ("Pedir sessão", não
