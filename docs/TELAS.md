@@ -52,8 +52,7 @@ Formulário em uma coluna, resumo fixo ao lado:
 |---|---|
 | Projeto | projetos da pessoa; se trancado no período, mostra quem e até quando |
 | IDE | RStudio, JupyterLab, VS Code (cartões com o que cada um oferece) |
-| CPUs | opções dentro do limite (`GET /v1/me`); acima do limite, desabilitadas com dica |
-| Memória | idem |
+| Núcleos | opções dentro do limite (`GET /v1/me`); acima do limite, desabilitadas com dica. Cada opção mostra a memória que traz: "4 núcleos · 9,6 GB" (`limits.memory_mb_per_cpu`). Não há campo de memória (plano, decisão 12.22); dica: "Precisa de mais memória? Escolha mais núcleos." |
 | Duração | idem; texto: "A sessão fica ligada o tempo todo, mesmo com o navegador fechado. No fim do tempo ela é encerrada: o que estiver salvo na pasta fica." |
 | Pacotes | lista do projeto para o runtime do IDE, editável (adicionar, remover, versão opcional); "Restaurar padrão" |
 | Quando | **Assim que possível** ou **Em um horário marcado** |
@@ -130,7 +129,7 @@ Filtro por classe. Ações: mudar classe, +1 h, encerrar (confirmação na linha
 registrado). Atualiza ao vivo (`admin.queue_changed`).
 
 ### 6. Prioridades e limites — `/scripts/admin/limites`
-Classes com quanto cada uma pode ocupar; limites de sessão (CPUs, memória, duração, simultâneas,
+Classes com quanto cada uma pode ocupar; limites de sessão (núcleos, duração, simultâneas,
 horas semanais, antecedência); inatividade (aviso e fim); folga sempre livre; janela da IA
 (liga/desliga, horário); projetos com classe alta e data de volta.
 
