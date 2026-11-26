@@ -58,7 +58,12 @@ Formulário em uma coluna, resumo fixo ao lado:
 | Quando | **Assim que possível** ou **Em um horário marcado** |
 | Horário marcado | calendário dos próximos dias só com os **períodos livres** (`/v1/sessions/availability`), em blocos de 30 min; no celular, lista por dia |
 
-**Resumo:** projeto, IDE, tamanho, duração e:
+**Internet:** não é campo; vem do projeto (plano, decisão 12.24). No resumo, uma linha fixa:
+"Pacotes: sempre disponíveis" e, conforme o projeto, "Sem internet" ou "Com internet: a sessão
+pode enviar dados do projeto para fora; cada conexão fica registrada." Enviar arquivos para o
+projeto funciona nos dois casos.
+
+**Resumo:** projeto, IDE, tamanho, duração, internet e:
 - assim que possível: "Previsão: começa por volta de 14h, termina às 18h" e o motivo, se houver
   espera ("o servidor está reservado até 14h"); se um tamanho menor começar antes, sugere;
 - marcado: "Garantido: amanhã das 8h às 12h";
@@ -148,13 +153,15 @@ modelo; cancelar lote.
 
 ### 10. Projetos e retenção — `/scripts/admin/projetos`
 Projetos com tipo, membros (quantidade), espaço, cota (editável), último uso, dias até o
-encerramento, classe. Ações: estender 30 dias, mudar cota, encerrar (mesma confirmação forte da
+encerramento, classe, internet. Ações: estender 30 dias, mudar cota, ligar ou desligar a internet
+do projeto (confirmação que diz que, com internet, qualquer membro pode enviar dados do projeto
+para fora; vale a partir da próxima sessão; auditado), encerrar (mesma confirmação forte da
 pessoa).
 
 ### 11. Software e internet — `/scripts/admin/software`
-Versões das imagens de cada IDE; listas padrão de pacotes por IDE (editáveis); domínios liberados
-com modo (só leitura ou completo) e motivo; limites do Git (tamanho de push, extensões recusadas).
-Aviso fixo sobre o risco de domínios em modo completo.
+Versões das imagens de cada IDE; listas padrão de pacotes por IDE (editáveis); projetos com
+internet liberada (atalho para a tela 10); limites do Git (tamanho de push, extensões recusadas).
+Pacotes vêm sempre dos espelhos internos (plano, decisão 12.24).
 
 ### 12. Auditoria — `/scripts/admin/auditoria`
 Tabela filtrável: quando, quem, ação, projeto ou serviço, detalhe. Eventos de arquivo aparecem
