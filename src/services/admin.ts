@@ -58,6 +58,10 @@ export const adminApi = (api: Api) => ({
     api.put<AdminProject>(`/v1/admin/projects/${encodeURIComponent(slug)}`, changes),
   closeProject: (slug: string) =>
     api.del<{ slug: string; state: string }>(`/v1/admin/projects/${encodeURIComponent(slug)}`, { confirm: slug }),
+  images: () => api.get<{ ide: string; image: string }[]>('/v1/admin/images'),
+  packageDefaults: () => api.get<Record<'r' | 'python' | 'node', string[]>>('/v1/package-defaults'),
+  setPackageDefaults: (runtime: 'r' | 'python' | 'node', packages: string[]) =>
+    api.put<Record<'r' | 'python' | 'node', string[]>>(`/v1/admin/package-defaults/${runtime}`, { packages }),
 })
 
 export interface AdminProject {
