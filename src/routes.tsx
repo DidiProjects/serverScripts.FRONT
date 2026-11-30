@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AdminGate } from '@/pages/admin/AdminGate'
+import AiPage from '@/pages/admin/AiPage'
 import AuditPage from '@/pages/admin/AuditPage'
 import LimitsPage from '@/pages/admin/LimitsPage'
 import ProjectsPage from '@/pages/admin/ProjectsPage'
@@ -28,6 +29,7 @@ export default function ScriptsRoutes() {
       <Route path="admin/reservas" element={<AdminGate><ReservationsPage /></AdminGate>} />
       <Route path="admin/servicos" element={<AdminGate><ServicesPage /></AdminGate>} />
       <Route path="admin/auditoria" element={<AdminGate><AuditPage /></AdminGate>} />
+      <Route path="admin/ia" element={<AdminGate><AiPage /></AdminGate>} />
     </Routes>
   )
 }
