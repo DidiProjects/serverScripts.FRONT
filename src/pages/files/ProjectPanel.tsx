@@ -1,24 +1,14 @@
-import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import LinearProgress from '@mui/material/LinearProgress'
-import Skeleton from '@mui/material/Skeleton'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router'
-import { useLoad } from '@/hooks/useLoad'
 import { bytes, dateTime } from '@/i18n/format'
-import { useApi } from '@/services/api'
-import { projectsApi } from '@/services/projects'
+import type { ProjectDetail } from '@/services/projects'
 
 /** The project's card: who is in it, its space against the quota, its last use. */
-export function ProjectPanel({ slug }: { slug: string }) {
-  const api = useApi()
-  const { result } = useLoad(() => projectsApi(api).project(slug), [slug])
-
-  if (result.state === 'loading') return <Skeleton variant="rounded" height={180} />
-  if (result.state === 'error') return <Alert severity="error">{result.error.message}</Alert>
-  const project = result.data
+export function ProjectPanel({ project }: { project: ProjectDetail }) {
   const share = project.disk.quota ? Math.min(100, (project.disk.used / project.disk.quota) * 100) : 0
   const people = project.members.length
   return (
@@ -37,7 +27,11 @@ export function ProjectPanel({ slug }: { slug: string }) {
         <Typography variant="body2" color="text.secondary">
           Último uso: {dateTime(project.last_used_at)}
         </Typography>
-        <Button component={RouterLink} to={`../sessoes/nova?projeto=${encodeURIComponent(slug)}`} variant="contained">
+        <Button
+          component={RouterLink}
+          to={`../sessoes/nova?projeto=${encodeURIComponent(project.slug)}`}
+          variant="contained"
+        >
           Abrir este projeto num IDE
         </Button>
       </CardContent>

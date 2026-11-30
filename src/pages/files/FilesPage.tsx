@@ -4,15 +4,11 @@ import MenuItem from '@mui/material/MenuItem'
 import Skeleton from '@mui/material/Skeleton'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useLoad } from '@/hooks/useLoad'
 import { useApi } from '@/services/api'
 import { type ProjectSummary, projectsApi } from '@/services/projects'
-import { FileTable } from './FileTable'
-import { PathCrumbs } from './PathCrumbs'
-import { ProjectPanel } from './ProjectPanel'
-import { UploadArea } from './UploadArea'
+import { ProjectFiles } from './ProjectFiles'
 
 const LAST_PROJECT = 'scripts.lastProject'
 
@@ -45,8 +41,7 @@ function chosen(projects: ProjectSummary[], asked: string | null): string {
 export default function FilesPage() {
   const api = useApi()
   const [params, setParams] = useSearchParams()
-  const { result } = useLoad(() => projectsApi(api).me())
-  const [version, setVersion] = useState(0)
+  const { result, reload } = useLoad(() => projectsApi(api).me())
 
   if (result.state === 'loading') return <Skeleton variant="rounded" height={48} sx={{ m: 3 }} />
   if (result.state === 'error') return <Alert severity="error" sx={{ m: 3 }}>{result.error.message}</Alert>
@@ -71,8 +66,8 @@ export default function FilesPage() {
   }
 
   return (
-    <Box sx={{ p: 3, display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1fr 320px' } }}>
-      <Box sx={{ minWidth: 0, display: 'grid', gap: 2, alignContent: 'start' }}>
+    <Box sx={{ p: 3, display: 'grid', gap: 2 }}>
+      <Box sx={{ display: 'grid', gap: 2 }}>
         <Typography variant="h1">Arquivos</Typography>
         <TextField
           select
@@ -87,16 +82,16 @@ export default function FilesPage() {
             </MenuItem>
           ))}
         </TextField>
-        <PathCrumbs path={path} onOpen={(pasta) => go({ pasta })} />
-        <UploadArea key={slug} slug={slug} folder={path} onDone={() => setVersion((v) => v + 1)}>
-          <FileTable slug={slug} path={path} version={version} onOpenFolder={(pasta) => go({ pasta })} />
-        </UploadArea>
-      </Box>
-      <Box sx={{ display: 'grid', gap: 2, alignContent: 'start' }}>
-        <ProjectPanel slug={slug} />
-        <Typography variant="body2" color="text.secondary">
-          Para ver o conteúdo de um arquivo, abra o projeto numa sessão de IDE.
-        </Typography>
+        <ProjectFiles
+          key={slug}
+          slug={slug}
+          path={path}
+          onOpenFolder={(pasta) => go({ pasta })}
+          onClosed={() => {
+            setParams({})
+            reload()
+          }}
+        />
       </Box>
     </Box>
   )
