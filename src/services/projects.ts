@@ -23,7 +23,7 @@ export interface ProjectDetail {
   last_used_at: string
   expires_at: string
   class: string
-  lock: { session_id: string; by: string; state: string; until: string } | null
+  lock: { session_id: string; username: string; by: string; state: string; until: string } | null
 }
 
 export interface FileItem {
@@ -49,6 +49,10 @@ export const projectsApi = (api: Api) => ({
     api.post(`/v1/projects/${encodeURIComponent(slug)}/files/rename`, { path, new_name: newName }),
   move: (slug: string, paths: string[], to: string) =>
     api.post<{ count: number }>(`/v1/projects/${encodeURIComponent(slug)}/files/move`, { paths, to }),
+  close: (slug: string) =>
+    api.del<{ slug: string; state: 'closed' | 'closing' }>(`/v1/projects/${encodeURIComponent(slug)}`, {
+      confirm: slug,
+    }),
   remove: (slug: string, paths: string[]) =>
     api.post<{ count: number }>(`/v1/projects/${encodeURIComponent(slug)}/files/delete`, { paths }),
 })
