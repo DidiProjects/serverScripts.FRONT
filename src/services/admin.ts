@@ -53,7 +53,35 @@ export const adminApi = (api: Api) => ({
     api.put<{ settings: Settings }>('/v1/admin/settings', changes).then((r) => r.settings),
   classes: () => api.get<ClassLimit[]>('/v1/admin/classes'),
   changeClasses: (limits: Record<string, number | null>) => api.put<ClassLimit[]>('/v1/admin/classes', { limits }),
+  projects: () => api.get<AdminProject[]>('/v1/admin/projects'),
+  changeProject: (slug: string, changes: ProjectChange) =>
+    api.put<AdminProject>(`/v1/admin/projects/${encodeURIComponent(slug)}`, changes),
+  closeProject: (slug: string) =>
+    api.del<{ slug: string; state: string }>(`/v1/admin/projects/${encodeURIComponent(slug)}`, { confirm: slug }),
 })
+
+export interface AdminProject {
+  slug: string
+  name: string
+  kind: string
+  members: number
+  used_bytes: number
+  quota_bytes: number
+  project_class: string
+  class_until: string | null
+  internet_access: boolean
+  last_used_at: string
+  expires_at: string
+  storage_ready: boolean
+}
+
+export interface ProjectChange {
+  quota_bytes?: number
+  project_class?: 'alta' | 'normal'
+  class_until?: string
+  expires_at?: string
+  internet_access?: boolean
+}
 
 export interface ClassLimit {
   job_class: string
