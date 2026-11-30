@@ -12,6 +12,13 @@ export interface Me {
   display_name: string | null
   is_admin: boolean
   projects: ProjectSummary[]
+  limits: {
+    cpus: [number, number]
+    memory_mb_per_cpu: number
+    hours: [number, number]
+    concurrent_sessions: number
+    weekly_scheduled_hours: number
+  }
 }
 
 export interface ProjectDetail {
