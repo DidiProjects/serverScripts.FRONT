@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { fakeShell } from '@/standalone/FakeShell'
+import { fakeApi } from '@/test/fakeApi'
 import App from './App'
 import { manifest } from './manifest'
 
-function mount(shell = fakeShell()) {
+function mount(shell = fakeShell({ apiBaseUrl: 'http://api.test' })) {
   render(
     <MemoryRouter>
       <App shell={shell} />
@@ -12,15 +13,15 @@ function mount(shell = fakeShell()) {
   )
 }
 
-test('the shell mounts the App with its context', () => {
+test('the shell mounts the App, which opens on Arquivos with the shell context', async () => {
+  fakeApi().on('GET', '/v1/me', () => ({ body: { username: 'ana', display_name: 'Ana', is_admin: false, projects: [] } }))
   mount()
-  expect(screen.getByRole('heading', { name: 'serverScripts' })).toBeInTheDocument()
+  expect(await screen.findByText(/Você ainda não participa de nenhum projeto/)).toBeInTheDocument()
 })
 
 test('a contract the remote does not know asks for a reload', () => {
   mount({ ...fakeShell(), contract: 2 as never })
   expect(screen.getByText('Atualize a página para usar o Scripts.')).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: 'serverScripts' })).not.toBeInTheDocument()
 })
 
 test('the manifest shows the product to project members and the admin', () => {
