@@ -18,6 +18,7 @@ import { dateTime } from '@/i18n/format'
 import { endReasons } from '@/i18n/messages'
 import { useApi } from '@/services/api'
 import { IDE_NAMES, type Session, sessionsApi } from '@/services/sessions'
+import { SessionActions } from './SessionActions'
 import { SessionCard } from './SessionCard'
 
 const LIVE_TYPES = [
@@ -35,7 +36,7 @@ const LIVE_TYPES = [
 const POLL_MS = 15_000
 
 /** Sessões (docs/TELAS.md section 3): the open ones as cards, then the history. */
-export default function SessionsPage({ actionsFor }: { actionsFor?: (session: Session, reload: () => void) => React.ReactNode }) {
+export default function SessionsPage() {
   const api = useApi()
   const now = useNow()
   const active = useLoad(() => sessionsApi(api).list('active'))
@@ -80,7 +81,7 @@ export default function SessionsPage({ actionsFor }: { actionsFor?: (session: Se
                 session={session}
                 now={now}
                 onChanged={reload}
-                actions={actionsFor?.(session, reload)}
+                actions={<SessionActions session={session} onChanged={reload} />}
               />
             ))}
           </Box>
