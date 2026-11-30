@@ -10,7 +10,7 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useEffect } from 'react'
-import { Link as RouterLink } from 'react-router'
+import { Link as RouterLink, useLocation } from 'react-router'
 import { useEvents, useEventsHealthy } from '@/hooks/useEvents'
 import { useLoad } from '@/hooks/useLoad'
 import { useNow } from '@/hooks/useNow'
@@ -41,6 +41,7 @@ export default function SessionsPage({ actionsFor }: { actionsFor?: (session: Se
   const active = useLoad(() => sessionsApi(api).list('active'))
   const past = useLoad(() => sessionsApi(api).list('past'))
   const healthy = useEventsHealthy()
+  const created = (useLocation().state as { created?: string } | null)?.created
   const reload = () => {
     active.reload()
     past.reload()
@@ -65,6 +66,7 @@ export default function SessionsPage({ actionsFor }: { actionsFor?: (session: Se
           Nova sessão
         </Button>
       </Box>
+      {created && <Alert severity="success">Sessão pedida. Avisamos por e-mail quando estiver pronta.</Alert>}
       {active.result.state === 'loading' && <Skeleton variant="rounded" height={140} />}
       {active.result.state === 'error' && <Alert severity="error">{active.result.error.message}</Alert>}
       {active.result.state === 'ready' &&
