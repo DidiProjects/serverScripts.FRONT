@@ -16,4 +16,18 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  // Admin screens never reach file names or contents (CLAUDE.md): no file or upload services there.
+  {
+    files: ['src/pages/admin/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['@/services/projects', '@/services/uploads', '@/pages/files/*'], message: 'Admin screens show no files.' },
+          ],
+        },
+      ],
+    },
+  },
 )
