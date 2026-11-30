@@ -67,6 +67,8 @@ export const adminApi = (api: Api) => ({
     api.get<AuditRecord[]>(`/v1/admin/audit${query({ ...filters, limit: 100 })}`),
   egress: (filters: { decision?: string; before?: number }) =>
     api.get<EgressRecord[]>(`/v1/admin/egress/events${query({ ...filters, limit: 100 })}`),
+  batches: () => api.get<AdminBatch[]>('/v1/admin/llm/batches'),
+  cancelBatch: (id: string) => api.post(`/v1/admin/llm/batches/${id}/cancel`),
   images: () => api.get<{ ide: string; image: string }[]>('/v1/admin/images'),
   packageDefaults: () => api.get<Record<'r' | 'python' | 'node', string[]>>('/v1/package-defaults'),
   setPackageDefaults: (runtime: 'r' | 'python' | 'node', packages: string[]) =>
@@ -200,4 +202,17 @@ export function auditDetail(record: AuditRecord): string {
   const details = Object.entries(record.details ?? {}).map(([k, v]) => `${k}: ${String(v)}`)
   const size = record.size_bytes !== null ? [bytes(record.size_bytes)] : []
   return [...size, ...details].join(' · ')
+}
+
+export interface AdminBatch {
+  id: string
+  service: string
+  state: string
+  items_total: number
+  items_done: number
+  max_ai_minutes: number
+  ai_seconds_used: number
+  preemptions: number
+  created_at: string
+  finished_at: string | null
 }
