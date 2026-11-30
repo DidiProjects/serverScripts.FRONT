@@ -67,7 +67,8 @@ test('lists folders first; a folder opens, a file is only its name', async () =>
   expect(rows[1]).toHaveTextContent('dados')
   expect(rows[2]).toHaveTextContent('vendas_2025.csv')
   expect(rows[2]).toHaveTextContent('412 MB')
-  expect(within(rows[2]).queryByRole('button')).toBeNull()
+  // Only its actions: the name itself opens nothing.
+  expect(within(rows[2]).queryByRole('button', { name: 'vendas_2025.csv' })).toBeNull()
   expect(within(rows[2]).queryByRole('link')).toBeNull()
 
   await userEvent.click(within(rows[1]).getByRole('button', { name: 'dados' }))

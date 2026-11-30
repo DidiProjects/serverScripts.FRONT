@@ -15,7 +15,7 @@ export const errors: Record<string, string> = {
   weekly_hours_exceeded: 'Você já usou as horas agendadas desta semana.',
   too_many_sessions: 'Você já tem o máximo de sessões ao mesmo tempo.',
   quota_exceeded: 'O espaço do projeto acabou.',
-  invalid_path: 'Nome ou caminho inválido.',
+  invalid_path: 'Nomes não podem ter / nem começar com ponto.',
   server_paused: 'O servidor está pausado pelo administrador. Tente mais tarde.',
   already_exists: 'Já existe um arquivo ou pasta com esse nome aqui.',
   invalid_request: 'Algum campo está fora do esperado.',
