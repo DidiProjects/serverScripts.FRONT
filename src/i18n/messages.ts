@@ -31,3 +31,25 @@ export const UNKNOWN_ERROR = 'Algo deu errado. Tente de novo.'
 export function errorText(code: string): string {
   return errors[code] ?? UNKNOWN_ERROR
 }
+
+/** Why a queued session waits (`queue.reason`), docs/TELAS.md section 3. */
+export const queueReasons: Record<string, string> = {
+  free: 'começa assim que o servidor liberar o pedido',
+  resources: 'aguardando espaço no servidor',
+  busy: 'aguardando espaço no servidor',
+  reservation: 'o servidor está reservado',
+  locked: 'outra sessão está no projeto',
+  priority: 'há pedidos com prioridade na frente',
+  limit: 'você já está usando o máximo permitido ao mesmo tempo',
+  paused: 'novas sessões estão pausadas para manutenção',
+}
+
+/** How a session ended (`end_reason`). */
+export const endReasons: Record<string, string> = {
+  time_limit: 'o tempo pedido acabou',
+  user: 'você encerrou',
+  idle: 'ficou sem uso',
+  admin: 'o administrador encerrou',
+  failed: 'houve uma falha na plataforma',
+  project_closed: 'o projeto foi encerrado',
+}
