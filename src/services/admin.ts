@@ -48,4 +48,44 @@ export const adminApi = (api: Api) => ({
   endSession: (id: string) => api.post(`/v1/admin/sessions/${id}/end`),
   extendSession: (id: string, hours: number) => api.post(`/v1/admin/sessions/${id}/extend`, { hours }),
   setClass: (jobId: number, jobClass: string) => api.post(`/v1/admin/jobs/${jobId}/class`, { job_class: jobClass }),
+  settings: () => api.get<{ settings: Settings }>('/v1/admin/settings').then((r) => r.settings),
+  changeSettings: (changes: Partial<Settings>) =>
+    api.put<{ settings: Settings }>('/v1/admin/settings', changes).then((r) => r.settings),
+  classes: () => api.get<ClassLimit[]>('/v1/admin/classes'),
+  changeClasses: (limits: Record<string, number | null>) => api.put<ClassLimit[]>('/v1/admin/classes', { limits }),
 })
+
+export interface ClassLimit {
+  job_class: string
+  priority: number
+  max_cpus: number | null
+}
+
+export interface Range {
+  min: number
+  max: number
+  default?: number
+}
+
+/** The editable admin_settings (API 6.2); the shapes the API checks. */
+export interface Settings {
+  'session.cpus': Range
+  'session.hours': Range
+  'session.extend_step_hours': number
+  'session.max_concurrent_per_person': number
+  'schedule.weekly_hours_per_person': number
+  'schedule.lead_minutes': Range
+  'schedule.slot_minutes': number
+  'schedule.asap_slack': { cpus: number }
+  'schedule.reserve_slack': { cpus: number }
+  'idle.warn_minutes': number
+  'idle.end_minutes': number
+  'idle.cpu_threshold': number
+  'prep.limits': { cpus: number; minutes: number }
+  'estimate.notify_earlier_minutes': number
+  'project.default_quota_bytes': number
+  'retention.days': number
+  'retention.warn_days': number
+  'egress.alert_bytes_per_day': number
+  'llm.window': { start: string; hours: number; cpus: number } | null
+}
