@@ -2,8 +2,8 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { Route, Routes } from 'react-router'
 
-/** The product's routes, relative: the shell mounts them at /scripts/*. */
-export default function App() {
+/** The product's routes, relative to where the shell mounts it (/scripts/*). */
+export default function ScriptsRoutes() {
   return (
     <Routes>
       <Route
