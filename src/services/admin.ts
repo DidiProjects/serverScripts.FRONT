@@ -58,6 +58,10 @@ export const adminApi = (api: Api) => ({
     api.put<AdminProject>(`/v1/admin/projects/${encodeURIComponent(slug)}`, changes),
   closeProject: (slug: string) =>
     api.del<{ slug: string; state: string }>(`/v1/admin/projects/${encodeURIComponent(slug)}`, { confirm: slug }),
+  clients: () => api.get<Client[]>('/v1/admin/clients'),
+  registerClient: (body: ClientCreate) => api.post<Client & { callback_secret: string }>('/v1/admin/clients', body),
+  changeClient: (id: string, changes: Partial<ClientCreate> & { state?: 'active' | 'suspended' }) =>
+    api.put<Client>(`/v1/admin/clients/${id}`, changes),
   images: () => api.get<{ ide: string; image: string }[]>('/v1/admin/images'),
   packageDefaults: () => api.get<Record<'r' | 'python' | 'node', string[]>>('/v1/package-defaults'),
   setPackageDefaults: (runtime: 'r' | 'python' | 'node', packages: string[]) =>
@@ -120,4 +124,28 @@ export interface Settings {
   'retention.warn_days': number
   'egress.alert_bytes_per_day': number
   'llm.window': { start: string; hours: number; cpus: number } | null
+}
+
+export interface Client {
+  id: string
+  authentik_client_id: string
+  name: string
+  slurm_account: string
+  client_class: 'normal' | 'fundo'
+  weekly_hours: number | null
+  max_reservation_cpus: number | null
+  llm_minutes_per_batch: number | null
+  callback_url: string | null
+  state: 'active' | 'suspended'
+}
+
+export interface ClientCreate {
+  authentik_client_id: string
+  name: string
+  slurm_account: string
+  client_class?: 'normal' | 'fundo'
+  weekly_hours?: number | null
+  max_reservation_cpus?: number | null
+  llm_minutes_per_batch?: number | null
+  callback_url?: string | null
 }

@@ -3,7 +3,9 @@ import { AdminGate } from '@/pages/admin/AdminGate'
 import LimitsPage from '@/pages/admin/LimitsPage'
 import ProjectsPage from '@/pages/admin/ProjectsPage'
 import QueuePage from '@/pages/admin/QueuePage'
+import ReservationsPage from '@/pages/admin/ReservationsPage'
 import ServerPage from '@/pages/admin/ServerPage'
+import ServicesPage from '@/pages/admin/ServicesPage'
 import SoftwarePage from '@/pages/admin/SoftwarePage'
 import FilesPage from '@/pages/files/FilesPage'
 import NewSessionPage from '@/pages/sessions/NewSessionPage'
@@ -22,6 +24,8 @@ export default function ScriptsRoutes() {
       <Route path="admin/limites" element={<AdminGate><LimitsPage /></AdminGate>} />
       <Route path="admin/projetos" element={<AdminGate><ProjectsPage /></AdminGate>} />
       <Route path="admin/software" element={<AdminGate><SoftwarePage /></AdminGate>} />
+      <Route path="admin/reservas" element={<AdminGate><ReservationsPage /></AdminGate>} />
+      <Route path="admin/servicos" element={<AdminGate><ServicesPage /></AdminGate>} />
     </Routes>
   )
 }
