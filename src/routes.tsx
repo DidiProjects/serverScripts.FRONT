@@ -1,4 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
+import { AdminGate } from '@/pages/admin/AdminGate'
+import QueuePage from '@/pages/admin/QueuePage'
+import ServerPage from '@/pages/admin/ServerPage'
 import FilesPage from '@/pages/files/FilesPage'
 import NewSessionPage from '@/pages/sessions/NewSessionPage'
 import SessionsPage from '@/pages/sessions/SessionsPage'
@@ -11,6 +14,8 @@ export default function ScriptsRoutes() {
       <Route path="arquivos" element={<FilesPage />} />
       <Route path="sessoes" element={<SessionsPage />} />
       <Route path="sessoes/nova" element={<NewSessionPage />} />
+      <Route path="admin/servidor" element={<AdminGate><ServerPage /></AdminGate>} />
+      <Route path="admin/fila" element={<AdminGate><QueuePage /></AdminGate>} />
     </Routes>
   )
 }
