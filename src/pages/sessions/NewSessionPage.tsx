@@ -19,6 +19,7 @@ import { newSessionApi, RUNTIMES, type Runtime } from '@/services/newSession'
 import { type Me, projectsApi } from '@/services/projects'
 import { type Ide, IDE_NAMES } from '@/services/sessions'
 import { PackageList } from './PackageList'
+import { SlotPicker } from './SlotPicker'
 
 const IDES: { ide: Ide; offers: string }[] = [
   { ide: 'rstudio', offers: 'R, scripts e relatórios, Shiny' },
@@ -77,8 +78,17 @@ function SessionForm({ me }: { me: Me }) {
   const [edited, setEdited] = useState<{ slug: string; lists: Partial<Record<Runtime, string[]>> }>({ slug, lists: {} })
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+  const [mode, setMode] = useState<'asap' | 'scheduled'>(params.get('quando') === 'marcado' ? 'scheduled' : 'asap')
+  // The chosen start, for the size and project it was chosen with: another choice clears it.
+  const [picked, setPicked] = useState<{ key: string; start: string } | null>(null)
   const lists = useLoad(() => newSessionApi(api).packages(slug), [slug])
   const estimate = useLoad(() => newSessionApi(api).availability(slug, cpus, hours, undefined, 1), [slug, cpus, hours])
+  const periods = useLoad(
+    () => (mode === 'scheduled' ? newSessionApi(api).availability(slug, cpus, hours, undefined, 7) : Promise.resolve(null)),
+    [mode, slug, cpus, hours],
+  )
+  const key = `${slug}:${cpus}:${hours}`
+  const start = picked?.key === key ? picked.start : null
   const original = lists.result.state === 'ready' ? lists.result.data : null
 
   const packages = edited.slug === slug ? edited.lists : {}
@@ -96,12 +106,17 @@ function SessionForm({ me }: { me: Me }) {
         ide,
         cpus,
         hours,
-        mode: 'asap',
+        mode,
+        ...(mode === 'scheduled' && start ? { start } : {}),
         ...(Object.keys(chosen).length ? { packages: chosen } : {}),
       })
       navigate('../sessoes', { state: { created: created.id } })
     } catch (failure) {
-      if (failure instanceof ApiError && failure.code === 'too_many_sessions' && typeof failure.extra.limit === 'number') {
+      if (failure instanceof ApiError && failure.code === 'slot_taken') {
+        setError('Esse horário acabou de ser ocupado. Escolha outro.')
+        setPicked(null)
+        periods.reload()
+      } else if (failure instanceof ApiError && failure.code === 'too_many_sessions' && typeof failure.extra.limit === 'number') {
         setError(`Você já tem ${failure.extra.limit} sessões. Encerre uma para pedir outra.`)
       } else {
         setError(failure instanceof ApiError ? failure.message : errorText('internal_error'))
@@ -178,6 +193,25 @@ function SessionForm({ me }: { me: Me }) {
             estiver salvo na pasta fica.
           </Typography>
         </Box>
+        <Box sx={{ display: 'grid', gap: 1 }}>
+          <Typography variant="subtitle1">Quando</Typography>
+          <ToggleButtonGroup
+            exclusive
+            value={mode}
+            onChange={(_, value: 'asap' | 'scheduled' | null) => value && setMode(value)}
+            aria-label="Quando"
+          >
+            <ToggleButton value="asap">Assim que possível</ToggleButton>
+            <ToggleButton value="scheduled">Em um horário marcado</ToggleButton>
+          </ToggleButtonGroup>
+          {mode === 'scheduled' && (
+            <SlotPicker
+              availability={periods.result.state === 'ready' ? periods.result.data : null}
+              chosen={start}
+              onChoose={(at) => setPicked({ key, start: at })}
+            />
+          )}
+        </Box>
         {original ? (
           RUNTIMES[ide].map((runtime) => (
             <PackageList
@@ -202,7 +236,13 @@ function SessionForm({ me }: { me: Me }) {
           <Typography variant="body2" color="text.secondary">
             Pacotes: sempre disponíveis
           </Typography>
-          {asap?.expected_start ? (
+          {mode === 'scheduled' ? (
+            <Typography>
+              {start
+                ? `Garantido: ${new Date(start).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })} das ${clock(start)} às ${clock(new Date(Date.parse(start) + hours * 3600e3).toISOString())}`
+                : 'Escolha um horário livre.'}
+            </Typography>
+          ) : asap?.expected_start ? (
             <Typography>
               Previsão: começa por volta de {clock(asap.expected_start)}, termina às{' '}
               {clock(new Date(new Date(asap.expected_start).getTime() + hours * 3600e3).toISOString())}
@@ -212,8 +252,17 @@ function SessionForm({ me }: { me: Me }) {
             asap && <Typography>Sem previsão para as próximas 24 h.</Typography>
           )}
           {error && <Alert severity="error">{error}</Alert>}
-          <Button variant="contained" disabled={sending} onClick={() => void submit()}>
-            Pedir sessão
+          {mode === 'scheduled' && (
+            <Typography variant="body2" color="text.secondary">
+              Até {limits.weekly_scheduled_hours} h agendadas por semana.
+            </Typography>
+          )}
+          <Button
+            variant="contained"
+            disabled={sending || (mode === 'scheduled' && !start)}
+            onClick={() => void submit()}
+          >
+            {mode === 'scheduled' ? 'Agendar sessão' : 'Pedir sessão'}
           </Button>
         </CardContent>
       </Card>
