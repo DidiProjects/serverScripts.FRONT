@@ -11,10 +11,11 @@ function asApiError(error: unknown): ApiError {
 }
 
 /**
- * Runs `loader` on mount and on `reload()`, as in trem.FRONT. State is only set from the promise,
- * never synchronously in the effect (React Compiler rule), and a stale answer is dropped.
+ * Runs `loader` on mount, whenever `deps` change and on `reload()`, as in trem.FRONT. State is
+ * only set from the promise, never synchronously in the effect (React Compiler rule), and a stale
+ * answer (deps changed meanwhile) is dropped.
  */
-export function useLoad<T>(loader: () => Promise<T>) {
+export function useLoad<T>(loader: () => Promise<T>, deps: readonly unknown[] = []) {
   const [result, setResult] = useState<Load<T>>({ state: 'loading' })
   const [round, setRound] = useState(0)
 
@@ -27,9 +28,9 @@ export function useLoad<T>(loader: () => Promise<T>) {
     return () => {
       active = false
     }
-    // The loader is an API call; reload() is the way to run it again.
+    // The loader reads `deps`; reload() is the way to run it again with the same ones.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round])
+  }, [round, ...deps])
 
   const reload = useCallback(() => setRound((r) => r + 1), [])
   const set = useCallback((data: T) => setResult({ state: 'ready', data }), [])
