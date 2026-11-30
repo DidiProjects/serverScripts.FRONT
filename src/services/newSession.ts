@@ -44,3 +44,15 @@ export const newSessionApi = (api: Api) => ({
     ),
   request: (body: SessionRequest) => api.post<Session>('/v1/sessions', body),
 })
+
+/** Every possible start in the free periods, in slot steps (a window's end is exclusive). */
+export function starts(availability: Availability): string[] {
+  const step = availability.slot_minutes * 60_000
+  const result: string[] = []
+  for (const window of availability.windows) {
+    for (let at = Date.parse(window.start); at < Date.parse(window.end); at += step) {
+      result.push(new Date(at).toISOString())
+    }
+  }
+  return result
+}
