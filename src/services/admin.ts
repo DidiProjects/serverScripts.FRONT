@@ -1,3 +1,4 @@
+import { bytes } from '@/i18n/format'
 import type { Api } from './api'
 
 /** /v1/admin/* (serverScripts.API docs/API.md section 8): metadata only, never a file's name. The
@@ -62,6 +63,10 @@ export const adminApi = (api: Api) => ({
   registerClient: (body: ClientCreate) => api.post<Client & { callback_secret: string }>('/v1/admin/clients', body),
   changeClient: (id: string, changes: Partial<ClientCreate> & { state?: 'active' | 'suspended' }) =>
     api.put<Client>(`/v1/admin/clients/${id}`, changes),
+  audit: (filters: { action?: string; project?: string; before?: number }) =>
+    api.get<AuditRecord[]>(`/v1/admin/audit${query({ ...filters, limit: 100 })}`),
+  egress: (filters: { decision?: string; before?: number }) =>
+    api.get<EgressRecord[]>(`/v1/admin/egress/events${query({ ...filters, limit: 100 })}`),
   images: () => api.get<{ ide: string; image: string }[]>('/v1/admin/images'),
   packageDefaults: () => api.get<Record<'r' | 'python' | 'node', string[]>>('/v1/package-defaults'),
   setPackageDefaults: (runtime: 'r' | 'python' | 'node', packages: string[]) =>
@@ -148,4 +153,51 @@ export interface ClientCreate {
   max_reservation_cpus?: number | null
   llm_minutes_per_batch?: number | null
   callback_url?: string | null
+}
+
+function query(params: Record<string, string | number | undefined>): string {
+  const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== '')
+  return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString()}` : ''
+}
+
+export interface AuditRecord {
+  id: number
+  at: string
+  actor_kind: string
+  actor: string | null
+  action: string
+  project: string | null
+  target_kind: string | null
+  target_ref: string | null
+  size_bytes: number | null
+  details: Record<string, unknown> | null
+}
+
+export interface EgressRecord {
+  id: number
+  at: string
+  session_id: string | null
+  project: string | null
+  person: string | null
+  source: string
+  destination: string
+  method: string | null
+  bytes_out: number
+  bytes_in: number
+  changes: number | null
+  commits: number | null
+  decision: string
+  block_reason: string | null
+}
+
+/** What an audit row is about. A file is never named: the audit only has the path's hash and the
+ * size, shown as "1 arquivo · 128 MB · sha256 9f2c…". */
+export function auditDetail(record: AuditRecord): string {
+  if (record.target_kind === 'file') {
+    const size = record.size_bytes !== null ? ` · ${bytes(record.size_bytes)}` : ''
+    return `1 arquivo${size} · sha256 ${(record.target_ref ?? '').slice(0, 4)}…`
+  }
+  const details = Object.entries(record.details ?? {}).map(([k, v]) => `${k}: ${String(v)}`)
+  const size = record.size_bytes !== null ? [bytes(record.size_bytes)] : []
+  return [...size, ...details].join(' · ')
 }
