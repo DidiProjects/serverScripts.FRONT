@@ -1,0 +1,91 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { fakeShell } from '@/standalone/FakeShell'
+import { fakeApi } from '@/test/fakeApi'
+import { WithShell } from '@/test/fakeShell'
+import ProjectsPage from './ProjectsPage'
+
+const GIB = 1024 ** 3
+const PROJECT = {
+  slug: 'painel',
+  name: 'Painel',
+  kind: 'team',
+  members: 3,
+  used_bytes: GIB,
+  quota_bytes: 20 * GIB,
+  project_class: 'normal',
+  class_until: null,
+  internet_access: false,
+  last_used_at: '2026-11-24T13:00:00Z',
+  expires_at: new Date(Date.now() + 10 * 24 * 3600e3).toISOString(),
+  storage_ready: true,
+}
+
+function api() {
+  return fakeApi()
+    .on('GET', '/v1/admin/projects', () => ({ body: [PROJECT] }))
+    .on('PUT', '/v1/admin/projects/painel', (call) => ({ body: { ...PROJECT, ...(call.body as object) } }))
+}
+
+function mount() {
+  render(
+    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })}>
+      <ProjectsPage />
+    </WithShell>,
+  )
+}
+
+function put(calls: { method: string; body: unknown }[]) {
+  return calls.filter((c) => c.method === 'PUT').map((c) => c.body)
+}
+
+test('quota in GB and 30 more days', async () => {
+  const { calls } = api()
+  mount()
+  const table = await screen.findByRole('table', { name: 'Projetos' })
+  expect(table).toHaveTextContent('10 dias')
+  await userEvent.click(within(table).getByRole('button', { name: '1,0 GB de 20,0 GB' }))
+  const quota = within(table).getByLabelText('Cota (GB)')
+  await userEvent.clear(quota)
+  await userEvent.type(quota, '50')
+  await userEvent.click(within(table).getByRole('button', { name: 'Salvar' }))
+  await vi.waitFor(() => expect(put(calls)).toEqual([{ quota_bytes: 50 * GIB }]))
+  await userEvent.click(within(table).getByRole('button', { name: 'Estender 30 dias' }))
+  await vi.waitFor(() => expect(put(calls)).toHaveLength(2))
+  const extended = put(calls)[1] as { expires_at: string }
+  expect(Date.parse(extended.expires_at) - Date.parse(PROJECT.expires_at)).toBe(30 * 24 * 3600e3)
+})
+
+test('internet asks first, saying what it opens', async () => {
+  const { calls } = api()
+  mount()
+  await userEvent.click(await screen.findByLabelText('Internet de painel'))
+  expect(screen.getByText(/qualquer membro de painel pode enviar dados do projeto para fora/)).toBeInTheDocument()
+  expect(put(calls)).toEqual([])
+  await userEvent.click(screen.getByRole('button', { name: 'Ligar' }))
+  await vi.waitFor(() => expect(put(calls)).toEqual([{ internet_access: true }]))
+})
+
+test('the high class needs a return date', async () => {
+  const { calls } = api()
+  mount()
+  const table = await screen.findByRole('table', { name: 'Projetos' })
+  await userEvent.click(within(table).getByRole('button', { name: 'Classe alta' }))
+  const save = within(table).getByRole('button', { name: 'Salvar' })
+  expect(save).toBeDisabled()
+  await userEvent.type(within(table).getByLabelText('Até'), '2026-12-20')
+  await userEvent.click(save)
+  await vi.waitFor(() => expect(put(calls)[0]).toMatchObject({ project_class: 'alta' }))
+})
+
+test('closing needs the identifier typed', async () => {
+  const { calls } = api().on('DELETE', '/v1/admin/projects/painel', () => ({ status: 202, body: { slug: 'painel', state: 'closed' } }))
+  mount()
+  const table = await screen.findByRole('table', { name: 'Projetos' })
+  await userEvent.click(within(table).getByRole('button', { name: 'Encerrar' }))
+  const confirm = within(table).getByRole('button', { name: 'Encerrar e apagar tudo' })
+  expect(confirm).toBeDisabled()
+  await userEvent.type(within(table).getByLabelText('Digite painel para confirmar'), 'painel')
+  await userEvent.click(confirm)
+  await vi.waitFor(() => expect(calls.find((c) => c.method === 'DELETE')?.body).toEqual({ confirm: 'painel' }))
+})
