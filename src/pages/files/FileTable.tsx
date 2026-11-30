@@ -46,16 +46,19 @@ export function FileTable({
   slug,
   path,
   locked = false,
+  version = 0,
   onOpenFolder,
 }: {
   slug: string
   path: string
   locked?: boolean
+  /** Bumped from outside (an upload finished) to list the folder again. */
+  version?: number
   onOpenFolder: (path: string) => void
 }) {
   const api = useApi()
   const files = projectsApi(api)
-  const { result, reload } = useLoad(() => files.files(slug, path), [slug, path])
+  const { result, reload } = useLoad(() => files.files(slug, path), [slug, path, version])
   const [editing, setEditing] = useState<Editing | null>(null)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
