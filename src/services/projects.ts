@@ -44,4 +44,16 @@ export const projectsApi = (api: Api) => ({
   project: (slug: string) => api.get<ProjectDetail>(`/v1/projects/${encodeURIComponent(slug)}`),
   files: (slug: string, path: string) =>
     api.get<FileListing>(`/v1/projects/${encodeURIComponent(slug)}/files?path=${encodeURIComponent(path)}`),
+  mkdir: (slug: string, path: string) => api.post(`/v1/projects/${encodeURIComponent(slug)}/files/folders`, { path }),
+  rename: (slug: string, path: string, newName: string) =>
+    api.post(`/v1/projects/${encodeURIComponent(slug)}/files/rename`, { path, new_name: newName }),
+  move: (slug: string, paths: string[], to: string) =>
+    api.post<{ count: number }>(`/v1/projects/${encodeURIComponent(slug)}/files/move`, { paths, to }),
+  remove: (slug: string, paths: string[]) =>
+    api.post<{ count: number }>(`/v1/projects/${encodeURIComponent(slug)}/files/delete`, { paths }),
 })
+
+/** A name the API would refuse as invalid_path, checked before asking it. */
+export function badName(name: string): boolean {
+  return !name.trim() || name.includes('/') || name.includes('\\') || name.startsWith('.')
+}
