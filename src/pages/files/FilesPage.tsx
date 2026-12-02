@@ -55,38 +55,36 @@ export default function FilesPage() {
   }
 
   const slug = chosen(projects, params.get('projeto'))
-  const path = params.get('pasta') ?? ''
-  const go = (next: { projeto?: string; pasta?: string }) => {
-    const project = next.projeto ?? slug
+  const go = (project: string) => {
     remember(project)
-    const query: Record<string, string> = { projeto: project }
-    const folder = next.projeto && next.projeto !== slug ? '' : (next.pasta ?? path)
-    if (folder) query.pasta = folder
-    setParams(query)
+    setParams({ projeto: project })
   }
 
   return (
-    <Box sx={{ p: 3, display: 'grid', gap: 2 }}>
+    <Box sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 2 }}>
       <Box sx={{ display: 'grid', gap: 2 }}>
-        <Typography variant="h1">Arquivos</Typography>
-        <TextField
-          select
-          label="Projeto"
-          value={slug}
-          onChange={(event) => go({ projeto: event.target.value })}
-          sx={{ maxWidth: 420 }}
-        >
+        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Typography variant="h1" sx={{ flex: 1 }}>
+            Arquivos
+          </Typography>
+          <TextField
+            select
+            size="small"
+            label="Projeto"
+            value={slug}
+            onChange={(event) => go(event.target.value)}
+            sx={{ minWidth: 220, maxWidth: 420, flex: { xs: 1, sm: 'none' } }}
+          >
           {projects.map((project) => (
             <MenuItem key={project.slug} value={project.slug}>
               {project.name}
             </MenuItem>
           ))}
-        </TextField>
+          </TextField>
+        </Box>
         <ProjectFiles
           key={slug}
           slug={slug}
-          path={path}
-          onOpenFolder={(pasta) => go({ pasta })}
           onClosed={() => {
             setParams({})
             reload()

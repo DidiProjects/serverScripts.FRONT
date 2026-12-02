@@ -4,7 +4,9 @@ import { DetailedError, type PreviousUpload, type UploadOptions } from 'tus-js-c
 import { fakeShell } from '@/standalone/FakeShell'
 import { WithShell } from '@/test/fakeShell'
 import { PART_BYTES, uploadOptions } from '@/services/uploads'
-import { UploadArea } from './UploadArea'
+import type { MakeUpload } from '@/services/uploads'
+import { UploadList } from './UploadList'
+import { useUploads } from './useUploads'
 
 /** A tus upload driven by the test: what it was given, and its callbacks to call. */
 class FakeUpload {
@@ -40,12 +42,21 @@ beforeEach(() => {
   FakeUpload.previous = []
 })
 
-function mount(onDone = () => {}) {
+/** The file manager hands files to the hook; here an input does, for the folder "dados". */
+function Harness({ onDone, make }: { onDone: (folder: string) => void; make: MakeUpload }) {
+  const { rows, add, pause, resume, cancel } = useUploads('painel', onDone, make)
+  return (
+    <>
+      <input type="file" multiple aria-label="Arquivos para enviar" onChange={(e) => add(Array.from(e.target.files ?? []), 'dados')} />
+      <UploadList rows={rows} onPause={pause} onResume={resume} onCancel={cancel} />
+    </>
+  )
+}
+
+function mount(onDone: (folder: string) => void = () => {}) {
   render(
     <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })}>
-      <UploadArea slug="painel" folder="dados" onDone={onDone} make={make}>
-        <p>tabela</p>
-      </UploadArea>
+      <Harness onDone={onDone} make={make} />
     </WithShell>,
   )
 }
@@ -69,7 +80,7 @@ test('several files go to the folder on screen, with progress and "Enviado e con
   expect(row).toHaveTextContent('50 B de 100 B')
   act(() => first.options.onSuccess?.({ lastResponse: null as never }))
   expect(row).toHaveTextContent('Enviado e conferido')
-  expect(onDone).toHaveBeenCalledTimes(1)
+  expect(onDone).toHaveBeenCalledExactlyOnceWith('dados')
 })
 
 test('pause, continue and cancel; cancelling frees the space on the server', async () => {

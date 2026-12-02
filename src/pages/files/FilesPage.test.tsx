@@ -58,44 +58,22 @@ function mount(path = '/arquivos') {
 
 beforeEach(() => localStorage.clear())
 
-test('lists folders first; a folder opens, a file is only its name', async () => {
-  const calls = api().calls
-  mount()
-  const table = await screen.findByRole('table', { name: 'Arquivos da pasta' })
-  await within(table).findByText('vendas_2025.csv')
-  const rows = within(table).getAllByRole('row')
-  expect(rows[1]).toHaveTextContent('dados')
-  expect(rows[2]).toHaveTextContent('vendas_2025.csv')
-  expect(rows[2]).toHaveTextContent('412 MB')
-  // Only its actions: the name itself opens nothing.
-  expect(within(rows[2]).queryByRole('button', { name: 'vendas_2025.csv' })).toBeNull()
-  expect(within(rows[2]).queryByRole('link')).toBeNull()
-
-  await userEvent.click(within(rows[1]).getByRole('button', { name: 'dados' }))
-  expect(await screen.findByText('Pasta vazia. Solte arquivos aqui.')).toBeInTheDocument()
-  expect(calls.at(-1)?.path).toBe('/v1/projects/painel/files?path=dados')
-  await userEvent.click(screen.getByRole('button', { name: 'Projeto' }))
-  expect(await within(table).findByText('vendas_2025.csv')).toBeInTheDocument()
-})
-
-test('the project card shows kind, space and the way to an IDE', async () => {
+test('the folder in the file manager: folders first, sizes, and the drive against the quota', async () => {
   api()
   mount()
-  const card = await screen.findByLabelText('Quadro do projeto')
-  expect(card).toHaveTextContent('Equipe com 3 pessoas')
-  expect(card).toHaveTextContent('1,0 GB de 20,0 GB')
-  expect(within(card).getByRole('link', { name: 'Abrir este projeto num IDE' })).toHaveAttribute(
-    'href',
-    expect.stringContaining('sessoes/nova?projeto=painel'),
-  )
+  const region = await screen.findByRole('region', { name: 'Arquivos do projeto' })
+  const file = await within(region).findByText('vendas_2025.csv')
+  const folder = within(region).getAllByText('dados').at(-1)!
+  expect(folder.compareDocumentPosition(file) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(region).toHaveTextContent('1.0 GB de 20.0 GB usados')
 })
 
 test('the chosen project is remembered for the next visit', async () => {
-  api()
+  const calls = api().calls
   mount()
   await userEvent.click(await screen.findByRole('combobox', { name: 'Projeto' }))
   await userEvent.click(await screen.findByRole('option', { name: 'Tese' }))
-  expect(await screen.findByText('Individual')).toBeInTheDocument()
+  await vi.waitFor(() => expect(calls.some((c) => c.path.startsWith('/v1/projects/tese/files'))).toBe(true))
   expect(localStorage.getItem('scripts.lastProject')).toBe('tese')
 })
 
