@@ -41,6 +41,24 @@ function mount(onClosed = () => {}) {
 
 const BRUNO = { session_id: 's1', username: 'bruno', by: 'Bruno', state: 'ready', until: '2026-12-01T19:00:00Z' }
 
+test("the IDEs' own folder at the project's top is never listed", async () => {
+  const at = '2026-11-20T10:00:00Z'
+  fakeApi()
+    .on('GET', '/v1/projects/painel', () => ({ body: project() }))
+    .on('GET', '/v1/projects/painel/files', () => ({
+      body: {
+        path: '',
+        items: [
+          { name: '.ide', type: 'dir', size: null, modified_at: at, modified_by: 'ana' },
+          { name: 'a.csv', type: 'file', size: 1, modified_at: at, modified_by: 'ana' },
+        ],
+      },
+    }))
+  mount()
+  expect(await screen.findByText('a.csv')).toBeInTheDocument()
+  expect(screen.queryByText('.ide')).not.toBeInTheDocument()
+})
+
 test("another person's session: the band, and rename, move and delete off; uploads stay", async () => {
   api(project({ lock: BRUNO }))
   mount()
