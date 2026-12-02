@@ -4,6 +4,7 @@ import { fakeShell } from '@/standalone/FakeShell'
 import { fakeApi } from '@/test/fakeApi'
 import { WithShell } from '@/test/fakeShell'
 import SoftwarePage from './SoftwarePage'
+import { expectNoSpinners } from '@/test/spinners'
 
 test('images, a default list edited and saved, and the projects with internet', async () => {
   const lists = { r: ['dplyr'], python: [], node: [] }
@@ -24,6 +25,7 @@ test('images, a default list edited and saved, and the projects with internet', 
   )
   expect(await screen.findByText('reg/ide-rstudio:abc')).toBeInTheDocument()
   const r = await screen.findByRole('group', { name: 'Pacotes R' })
+  expectNoSpinners()
   await userEvent.type(within(r).getByLabelText('Adicionar pacote R'), 'data.table{Enter}')
   await userEvent.click(screen.getByRole('button', { name: 'Salvar lista' }))
   expect(await screen.findByText('Lista salva.')).toBeInTheDocument()

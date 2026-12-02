@@ -6,6 +6,7 @@ import { WithShell } from '@/test/fakeShell'
 import { AdminGate } from './AdminGate'
 import QueuePage from './QueuePage'
 import ServerPage from './ServerPage'
+import { expectNoSpinners } from '@/test/spinners'
 
 const ADMIN = fakeShell({
   apiBaseUrl: 'http://api.test',
@@ -73,6 +74,7 @@ test('the queue: filter by class, change class, one more hour, end with confirma
   mount(<QueuePage />)
   const table = await screen.findByRole('table', { name: 'Fila' })
   expect(within(table).getAllByRole('row')).toHaveLength(3)
+  expectNoSpinners()
 
   await userEvent.click(screen.getByRole('combobox', { name: 'Classe' }))
   await userEvent.click(await screen.findByRole('option', { name: 'alta' }))

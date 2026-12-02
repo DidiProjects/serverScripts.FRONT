@@ -114,3 +114,59 @@ export function connect(fm: IApi, ops: FileOps) {
   void refresh('/')
   return refresh
 }
+
+export function parentOf(path: string): string {
+  const cut = path.lastIndexOf('/')
+  return cut <= 0 ? '/' : path.slice(0, cut)
+}
+
+/** SVAR only selects the parent-folder row on a click and goes up on a double click. A click on
+ * that row reaches the store as `select-file` with type "navigation", the same action the arrow
+ * keys send when they land on the row, so the DOM listeners tell a pointer click from the
+ * keyboard: only a click goes up. The double click that follows such a click is swallowed, or
+ * SVAR would go up once more, or open whatever ended up under the pointer. */
+export function oneClickBack() {
+  let clicking = false
+  let panel: 0 | 1 | undefined
+  let wentUp = false
+
+  const press = (event: MouseEvent) => {
+    if (event.detail <= 1) wentUp = false
+    clicking = true
+    const holder = (event.target as Element | null)?.closest?.('[data-panel]')
+    panel = holder ? (Number(holder.getAttribute('data-panel')) as 0 | 1) : undefined
+  }
+  const release = () => {
+    clicking = false
+  }
+  const swallow = (event: MouseEvent) => {
+    if (wentUp) event.stopPropagation()
+  }
+
+  return {
+    attach(node: HTMLElement) {
+      node.addEventListener('click', press, true)
+      node.addEventListener('click', release)
+      node.addEventListener('keydown', release, true)
+      node.addEventListener('dblclick', swallow, true)
+      return () => {
+        node.removeEventListener('click', press, true)
+        node.removeEventListener('click', release)
+        node.removeEventListener('keydown', release, true)
+        node.removeEventListener('dblclick', swallow, true)
+      }
+    },
+    connect(fm: IApi) {
+      fm.intercept('select-file', (ev) => {
+        if (ev.type !== 'navigation' || !clicking) return
+        const state = fm.getState()
+        const at = panel ?? ev.panel ?? state.activePanel ?? 0
+        const path = state.panels?.[at]?.path
+        if (!path || path === '/') return
+        wentUp = true
+        void fm.exec('set-path', { id: parentOf(path), panel: at, selected: [path] })
+        return false
+      })
+    },
+  }
+}

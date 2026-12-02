@@ -5,6 +5,7 @@ import { fakeApi } from '@/test/fakeApi'
 import { WithShell } from '@/test/fakeShell'
 import ReservationsPage from './ReservationsPage'
 import ServicesPage from './ServicesPage'
+import { expectNoSpinners } from '@/test/spinners'
 
 const CLIENT = {
   id: 'c1',
@@ -39,6 +40,7 @@ test('services: register shows the secret once; change class, address and suspen
   )
 
   const form = screen.getByLabelText('Cadastrar serviço')
+  expectNoSpinners()
   await userEvent.type(within(form).getByLabelText('Client ID no authentik'), 'trem')
   await userEvent.type(within(form).getByLabelText('Nome'), 'trem')
   await userEvent.type(within(form).getByLabelText('Conta no Slurm'), 'svc-trem')

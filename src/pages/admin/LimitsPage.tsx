@@ -13,6 +13,7 @@ import { useLoad } from '@/hooks/useLoad'
 import { errorText } from '@/i18n/messages'
 import { adminApi, type ClassLimit, type Settings } from '@/services/admin'
 import { ApiError, useApi } from '@/services/api'
+import { isWhole, WHOLE_INPUT } from './numeric'
 
 /** The API's reasons for a refused setting, in the screen's words. */
 const FIELD_REASONS: Record<string, string> = {
@@ -79,11 +80,10 @@ function ClassesCard({ classes, onSaved }: { classes: ClassLimit[]; onSaved: (c:
             <TextField
               key={c.job_class}
               label={`Classe ${c.job_class} (prioridade ${c.priority})`}
-              type="number"
               value={draft[c.job_class]}
-              onChange={(e) => setDraft({ ...draft, [c.job_class]: e.target.value })}
+              onChange={(e) => isWhole(e.target.value) && setDraft({ ...draft, [c.job_class]: e.target.value })}
               sx={{ maxWidth: 260 }}
-              slotProps={{ htmlInput: { min: 1 } }}
+              slotProps={{ htmlInput: WHOLE_INPUT }}
             />
           ))}
         </Box>
@@ -124,15 +124,16 @@ function SettingsForm({ settings, onSaved }: { settings: Settings; onSaved: (s: 
       <TextField
         key={`${key}.${path ?? ''}`}
         label={label}
-        type="number"
         value={value ?? ''}
         error={Boolean(errors[key])}
         helperText={path === undefined || path === 'min' || path === 'cpus' ? errors[key] : undefined}
         onChange={(e) => {
+          if (!isWhole(e.target.value)) return
           const next = Number(e.target.value)
           put(key, (path ? { ...(holder as object), [path]: next } : next) as Settings[typeof key])
         }}
         sx={{ width: 200 }}
+        slotProps={{ htmlInput: WHOLE_INPUT }}
       />
     )
   }
@@ -214,17 +215,17 @@ function SettingsForm({ settings, onSaved }: { settings: Settings; onSaved: (s: 
               />
               <TextField
                 label="Horas"
-                type="number"
                 value={window.hours}
-                onChange={(e) => put('llm.window', { ...window, hours: Number(e.target.value) })}
+                onChange={(e) => isWhole(e.target.value) && put('llm.window', { ...window, hours: Number(e.target.value) })}
                 sx={{ width: 120 }}
+                slotProps={{ htmlInput: WHOLE_INPUT }}
               />
               <TextField
                 label="Núcleos"
-                type="number"
                 value={window.cpus}
-                onChange={(e) => put('llm.window', { ...window, cpus: Number(e.target.value) })}
+                onChange={(e) => isWhole(e.target.value) && put('llm.window', { ...window, cpus: Number(e.target.value) })}
                 sx={{ width: 120 }}
+                slotProps={{ htmlInput: WHOLE_INPUT }}
               />
             </Box>
           )}

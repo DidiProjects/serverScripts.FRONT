@@ -16,6 +16,7 @@ import { bytes, date } from '@/i18n/format'
 import { errorText } from '@/i18n/messages'
 import { type AdminProject, adminApi, type ProjectChange } from '@/services/admin'
 import { ApiError, useApi } from '@/services/api'
+import { DECIMAL_INPUT, isDecimal } from './numeric'
 
 const DAY = 24 * 3600 * 1000
 const GIB = 1024 ** 3
@@ -104,11 +105,11 @@ export default function ProjectsPage() {
                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                       <TextField
                         size="small"
-                        type="number"
                         label="Cota (GB)"
                         value={row.value}
-                        onChange={(e) => setPending({ ...row, value: e.target.value })}
+                        onChange={(e) => isDecimal(e.target.value) && setPending({ ...row, value: e.target.value })}
                         sx={{ width: 120 }}
+                        slotProps={{ htmlInput: DECIMAL_INPUT }}
                       />
                       <Button size="small" onClick={() => void change(p.slug, { quota_bytes: Math.round(Number(row.value) * GIB) })}>
                         Salvar

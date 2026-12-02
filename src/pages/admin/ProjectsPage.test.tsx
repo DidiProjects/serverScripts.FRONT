@@ -4,6 +4,7 @@ import { fakeShell } from '@/standalone/FakeShell'
 import { fakeApi } from '@/test/fakeApi'
 import { WithShell } from '@/test/fakeShell'
 import ProjectsPage from './ProjectsPage'
+import { expectNoSpinners } from '@/test/spinners'
 
 const GIB = 1024 ** 3
 const PROJECT = {
@@ -46,8 +47,10 @@ test('quota in GB and 30 more days', async () => {
   expect(table).toHaveTextContent('10 dias')
   await userEvent.click(within(table).getByRole('button', { name: '1,0 GB de 20,0 GB' }))
   const quota = within(table).getByLabelText('Cota (GB)')
+  expectNoSpinners()
   await userEvent.clear(quota)
-  await userEvent.type(quota, '50')
+  await userEvent.type(quota, '5a0')
+  expect(quota).toHaveValue('50')
   await userEvent.click(within(table).getByRole('button', { name: 'Salvar' }))
   await vi.waitFor(() => expect(put(calls)).toEqual([{ quota_bytes: 50 * GIB }]))
   await userEvent.click(within(table).getByRole('button', { name: 'Estender 30 dias' }))
