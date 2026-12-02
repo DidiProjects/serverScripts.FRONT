@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AdminGate } from '@/pages/admin/AdminGate'
-import AiPage from '@/pages/admin/AiPage'
 import AuditPage from '@/pages/admin/AuditPage'
+import AdminHistoryPage from '@/pages/admin/HistoryPage'
 import LimitsPage from '@/pages/admin/LimitsPage'
 import ProjectsPage from '@/pages/admin/ProjectsPage'
 import QueuePage from '@/pages/admin/QueuePage'
@@ -10,6 +10,7 @@ import ServerPage from '@/pages/admin/ServerPage'
 import ServicesPage from '@/pages/admin/ServicesPage'
 import SoftwarePage from '@/pages/admin/SoftwarePage'
 import FilesPage from '@/pages/files/FilesPage'
+import HistoryPage from '@/pages/sessions/HistoryPage'
 import NewSessionPage from '@/pages/sessions/NewSessionPage'
 import SessionsPage from '@/pages/sessions/SessionsPage'
 
@@ -20,6 +21,7 @@ export default function ScriptsRoutes() {
       <Route index element={<Navigate to="arquivos" replace />} />
       <Route path="arquivos" element={<FilesPage />} />
       <Route path="sessoes" element={<SessionsPage />} />
+      <Route path="sessoes/historico" element={<HistoryPage />} />
       <Route path="sessoes/nova" element={<NewSessionPage />} />
       <Route path="admin/servidor" element={<AdminGate><ServerPage /></AdminGate>} />
       <Route path="admin/fila" element={<AdminGate><QueuePage /></AdminGate>} />
@@ -29,7 +31,8 @@ export default function ScriptsRoutes() {
       <Route path="admin/reservas" element={<AdminGate><ReservationsPage /></AdminGate>} />
       <Route path="admin/servicos" element={<AdminGate><ServicesPage /></AdminGate>} />
       <Route path="admin/auditoria" element={<AdminGate><AuditPage /></AdminGate>} />
-      <Route path="admin/ia" element={<AdminGate><AiPage /></AdminGate>} />
+      <Route path="admin/historico" element={<AdminGate><AdminHistoryPage /></AdminGate>} />
+      <Route path="admin/ia" element={<Navigate to="../admin/historico" replace />} />
     </Routes>
   )
 }

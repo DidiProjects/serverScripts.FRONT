@@ -110,25 +110,17 @@ test("another member's session is shown without the owner's actions", () => {
   expect(within(c).queryByRole('link')).toBeNull()
 })
 
-test('the page: open sessions as cards, and the history with the oversized seal', async () => {
+const IDES = [
+  { id: 'jupyter', name: 'JupyterLab', available: true },
+  { id: 'rstudio', name: 'RStudio', available: true },
+  { id: 'vscode', name: 'VS Code', available: true },
+  { id: 'terminal', name: 'Terminal', available: false },
+]
+
+test('the page: open sessions as cards, then one card per IDE; the terminal is coming', async () => {
   fakeApi()
-    .on('GET', '/v1/sessions', (call) =>
-      call.path.endsWith('state=active')
-        ? { body: { items: [session()] } }
-        : {
-            body: {
-              items: [
-                session({
-                  id: 'old',
-                  state: 'ended',
-                  end_reason: 'time_limit',
-                  usage: { max_memory_mb: 2150, avg_cpus: 1.6 },
-                  oversized: true,
-                }),
-              ],
-            },
-          },
-    )
+    .on('GET', '/v1/sessions', () => ({ body: { items: [session()] } }))
+    .on('GET', '/v1/ides', () => ({ body: IDES }))
     .on('GET', '/v1/events', () => ({ status: 503, body: {} }))
   render(
     <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })}>
@@ -136,9 +128,11 @@ test('the page: open sessions as cards, and the history with the oversized seal'
     </WithShell>,
   )
   expect(await screen.findByLabelText('Sessão em Painel')).toBeInTheDocument()
-  const history = await screen.findByRole('table', { name: 'Histórico' })
-  expect(history).toHaveTextContent('Pediu mais que o necessário')
-  expect(history).toHaveTextContent('o tempo pedido acabou')
+  expect(screen.getByRole('tab', { name: 'Iniciar' })).toHaveAttribute('aria-selected', 'true')
+  const rstudio = await screen.findByLabelText('RStudio')
+  expect(within(rstudio).getByRole('link', { name: 'Iniciar' })).toHaveAttribute('href', '/nova?ide=rstudio')
+  const terminal = screen.getByLabelText('Terminal')
+  expect(within(terminal).getByRole('button', { name: 'Em breve' })).toBeDisabled()
 })
 
 test('the notice of a session just asked for goes away once it is ready', async () => {
