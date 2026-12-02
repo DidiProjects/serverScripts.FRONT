@@ -38,6 +38,7 @@ export const RUNTIMES: Record<Ide, Runtime[]> = {
   rstudio: ['r'],
   jupyter: ['python'],
   vscode: ['python', 'node'],
+  terminal: ['r', 'python'],
 }
 
 export const newSessionApi = (api: Api) => ({

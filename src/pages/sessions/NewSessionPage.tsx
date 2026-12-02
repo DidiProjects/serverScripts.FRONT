@@ -31,7 +31,7 @@ import { type Me, projectsApi } from '@/services/projects'
 import { type Ide, IDE_NAMES } from '@/services/sessions'
 import { PackageList } from './PackageList'
 
-const IDES: Ide[] = ['jupyter', 'rstudio', 'vscode']
+const IDES: Ide[] = ['jupyter', 'rstudio', 'vscode', 'terminal']
 
 const WAIT_REASON: Record<string, string> = {
   reservation: 'o servidor está reservado até lá',

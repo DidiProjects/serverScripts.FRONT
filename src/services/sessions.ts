@@ -1,6 +1,6 @@
 import type { Api } from './api'
 
-export type Ide = 'rstudio' | 'jupyter' | 'vscode'
+export type Ide = 'rstudio' | 'jupyter' | 'vscode' | 'terminal'
 
 export interface Session {
   id: string
@@ -32,7 +32,7 @@ export interface Session {
 }
 
 export interface IdeOption {
-  id: Ide | 'terminal'
+  id: Ide
   name: string
   available: boolean
 }
@@ -56,4 +56,9 @@ export const sessionsApi = (api: Api) => ({
   resize: (id: string, cpus: number) => api.post<Session>(`/v1/sessions/${id}/resize`, { cpus }),
 })
 
-export const IDE_NAMES: Record<Ide, string> = { rstudio: 'RStudio', jupyter: 'JupyterLab', vscode: 'VS Code' }
+export const IDE_NAMES: Record<Ide, string> = {
+  rstudio: 'RStudio',
+  jupyter: 'JupyterLab',
+  vscode: 'VS Code',
+  terminal: 'Terminal',
+}

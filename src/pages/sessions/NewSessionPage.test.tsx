@@ -99,6 +99,18 @@ test('packages follow the IDE and can be edited and restored; the request carrie
   })
 })
 
+test('a terminal session prepares R and Python packages and is asked as "terminal"', async () => {
+  const calls = api().on('POST', '/v1/sessions', () => ({ status: 201, body: { id: 'new' } })).calls
+  mount('/sessoes/nova?projeto=painel&ide=terminal')
+  expect(await screen.findByRole('heading', { name: 'Nova sessão de Terminal' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /Pacotes instalados antes de abrir/ }))
+  expect(await screen.findByRole('group', { name: 'Pacotes R' })).toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'Pacotes Python' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Pedir sessão' }))
+  expect(await screen.findByText('lista de sessões')).toBeInTheDocument()
+  expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ ide: 'terminal' })
+})
+
 test('too many sessions is said with the limit', async () => {
   api().on('POST', '/v1/sessions', () => problem('too_many_sessions', 422, { limit: 2 }))
   mount()

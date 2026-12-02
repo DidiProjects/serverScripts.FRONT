@@ -114,13 +114,13 @@ const IDES = [
   { id: 'jupyter', name: 'JupyterLab', available: true },
   { id: 'rstudio', name: 'RStudio', available: true },
   { id: 'vscode', name: 'VS Code', available: true },
-  { id: 'terminal', name: 'Terminal', available: false },
+  { id: 'terminal', name: 'Terminal', available: true },
 ]
 
-test('the page: open sessions as cards, then one card per IDE; the terminal is coming', async () => {
+test('the page: open sessions as cards, then one card per IDE; one without its image is coming', async () => {
   fakeApi()
     .on('GET', '/v1/sessions', () => ({ body: { items: [session()] } }))
-    .on('GET', '/v1/ides', () => ({ body: IDES }))
+    .on('GET', '/v1/ides', () => ({ body: IDES.map((i) => (i.id === 'vscode' ? { ...i, available: false } : i)) }))
     .on('GET', '/v1/events', () => ({ status: 503, body: {} }))
   render(
     <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })}>
@@ -132,7 +132,9 @@ test('the page: open sessions as cards, then one card per IDE; the terminal is c
   const rstudio = await screen.findByLabelText('RStudio')
   expect(within(rstudio).getByRole('link', { name: 'Iniciar' })).toHaveAttribute('href', '/nova?ide=rstudio')
   const terminal = screen.getByLabelText('Terminal')
-  expect(within(terminal).getByRole('button', { name: 'Em breve' })).toBeDisabled()
+  expect(within(terminal).getByRole('link', { name: 'Iniciar' })).toHaveAttribute('href', '/nova?ide=terminal')
+  const vscode = screen.getByLabelText('VS Code')
+  expect(within(vscode).getByRole('button', { name: 'Em breve' })).toBeDisabled()
 })
 
 test('the notice of a session just asked for goes away once it is ready', async () => {

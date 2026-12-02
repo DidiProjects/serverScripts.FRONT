@@ -89,8 +89,9 @@ quando estiver pronta."
 **Para quê:** acompanhar, voltar às sessões e iniciar outra.
 
 **Iniciar:** as sessões abertas, na fila ou marcadas (cartões abaixo) e, embaixo, **um cartão por
-IDE** de `GET /v1/ides` (JupyterLab, RStudio, VS Code, e Terminal como "Em breve" enquanto
-`available` for falso). "Iniciar" leva à Nova sessão com o IDE escolhido.
+IDE** de `GET /v1/ides` (JupyterLab, RStudio, VS Code e Terminal; um IDE com `available` falso
+aparece como "Em breve"). "Iniciar" leva à Nova sessão com o IDE escolhido. O Terminal prepara
+pacotes R e Python e, como roda dentro do `tmux`, fechar a aba não para o que está rodando.
 
 Faixa no topo quando houver reserva em vigor: "O servidor está reservado para um serviço externo
 até 14h (16 de 24 CPUs)."
