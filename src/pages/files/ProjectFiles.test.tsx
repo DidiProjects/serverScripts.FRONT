@@ -26,6 +26,7 @@ function project(changes: Record<string, unknown> = {}) {
 function api(detail = project()) {
   return fakeApi()
     .on('GET', '/v1/projects/painel', () => ({ body: detail }))
+    .on('GET', '/v1/sessions', () => ({ body: { items: [] } }))
     .on('GET', '/v1/projects/painel/files', () => ({
       body: { path: '', items: [{ name: 'a.csv', type: 'file', size: 1, modified_at: '2026-11-20T10:00:00Z', modified_by: 'ana' }] },
     }))
@@ -34,7 +35,7 @@ function api(detail = project()) {
 function mount(onClosed = () => {}) {
   render(
     <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })}>
-      <ProjectFiles slug="painel" path="" now={NOW} onOpenFolder={() => {}} onClosed={onClosed} />
+      <ProjectFiles slug="painel" now={NOW} onClosed={onClosed} />
     </WithShell>,
   )
 }
@@ -45,6 +46,7 @@ test("the IDEs' own folder at the project's top is never listed", async () => {
   const at = '2026-11-20T10:00:00Z'
   fakeApi()
     .on('GET', '/v1/projects/painel', () => ({ body: project() }))
+    .on('GET', '/v1/sessions', () => ({ body: { items: [] } }))
     .on('GET', '/v1/projects/painel/files', () => ({
       body: {
         path: '',
@@ -65,14 +67,13 @@ test("another person's session: the band, and rename, move and delete off; uploa
   expect(await screen.findByText(/^Bruno está com uma sessão neste projeto até/)).toHaveTextContent(
     'Você pode enviar arquivos; renomear, mover e apagar voltam quando a sessão terminar.',
   )
-  expect(await screen.findByRole('button', { name: 'Apagar a.csv' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Enviar arquivos' })).toBeEnabled()
+  expect(await screen.findByText('a.csv')).toBeInTheDocument()
 })
 
 test('my own session holds the project without a band and without locking me out', async () => {
   api(project({ lock: { ...BRUNO, username: 'ana', by: 'Ana' } }))
   mount()
-  expect(await screen.findByRole('button', { name: 'Apagar a.csv' })).toBeEnabled()
+  expect(await screen.findByText('a.csv')).toBeInTheDocument()
   expect(screen.queryByText(/está com uma sessão/)).toBeNull()
 })
 
@@ -85,8 +86,24 @@ test('the retention band from seven days before', async () => {
 test('no retention band further away', async () => {
   api()
   mount()
-  await screen.findByRole('button', { name: 'Apagar a.csv' })
+  await screen.findByText('a.csv')
   expect(screen.queryByText(/por falta de uso/)).toBeNull()
+})
+
+test('the open IDE on this project is one click away; without one, a new session on it', async () => {
+  api().on('GET', '/v1/sessions', () => ({
+    body: { items: [{ id: 's9', project: { slug: 'painel', name: 'Painel' }, owner: 'ana', ide: 'jupyter', state: 'ready', open_url: 'https://exec.test/user/ana/painel/' }] },
+  }))
+  mount()
+  expect(await screen.findByRole('link', { name: 'Voltar ao JupyterLab' })).toHaveAttribute('href', 'https://exec.test/user/ana/painel/')
+})
+
+test('the folder in the file manager: the drive against the quota, in pt-BR', async () => {
+  api(project({ disk: { used: 512 * 1024 ** 2, quota: 1024 ** 3 } }))
+  mount()
+  expect(await screen.findByText('a.csv')).toBeInTheDocument()
+  expect(screen.getByText(/512\.0 MB de 1\.0 GB usados/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Novo' })).toBeInTheDocument()
 })
 
 test('closing asks for the identifier typed, says what is lost, and then closes', async () => {

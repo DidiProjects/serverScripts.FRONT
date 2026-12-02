@@ -21,7 +21,7 @@ test('the shell mounts the App, which opens on Arquivos with the shell context',
 
 test('a contract the remote does not know asks for a reload', () => {
   mount({ ...fakeShell(), contract: 2 as never })
-  expect(screen.getByText('Atualize a página para usar o Scripts.')).toBeInTheDocument()
+  expect(screen.getByText('Atualize a página para usar o Servidor.')).toBeInTheDocument()
 })
 
 test('the manifest shows the product to project members and the admin', () => {

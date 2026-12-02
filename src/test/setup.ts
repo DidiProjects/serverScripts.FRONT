@@ -6,6 +6,14 @@ import { afterEach } from 'vitest'
 // booked-time test did, measured); trem.FRONT uses the same 5 s.
 configure({ asyncUtilTimeout: 5000 })
 
+// jsdom has no layout: SVAR's file manager measures itself with a ResizeObserver.
+class NoResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= NoResizeObserver as unknown as typeof ResizeObserver
+
 afterEach(() => {
   cleanup()
   localStorage.clear()

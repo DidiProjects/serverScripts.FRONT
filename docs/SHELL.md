@@ -55,14 +55,14 @@ dentro do seu layout (barra lateral, cabeçalho, tema), na rota `/scripts/*`.
 export const manifest = {
   contract: 1,
   id: 'scripts',
-  label: 'Scripts',
+  label: 'Servidor',
   basePath: '/scripts',
   /** Quem vê o produto: membro de pelo menos um projeto, ou admin. */
   visibleWhen: (groups: readonly string[]) =>
     groups.some((g) => g.startsWith('exec-proj-')) || groups.includes('serverscripts:admin'),
   menu: [
     { label: 'Arquivos', path: 'arquivos', icon: 'folder' },
-    { label: 'Sessões de IDE', path: 'sessoes', icon: 'code', badge: 'activeSessions' },
+    { label: 'Sessões', path: 'sessoes', icon: 'code', badge: 'activeSessions' },
   ],
   adminMenu: [
     { label: 'Servidor', path: 'admin/servidor' },
@@ -70,7 +70,7 @@ export const manifest = {
     { label: 'Prioridades e limites', path: 'admin/limites' },
     { label: 'Reservas', path: 'admin/reservas' },
     { label: 'Serviços externos', path: 'admin/servicos' },
-    { label: 'IA em lotes', path: 'admin/ia' },
+    { label: 'Histórico', path: 'admin/historico' },
     { label: 'Projetos e retenção', path: 'admin/projetos' },
     { label: 'Software e internet', path: 'admin/software' },
     { label: 'Auditoria', path: 'admin/auditoria' },

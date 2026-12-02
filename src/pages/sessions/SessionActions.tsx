@@ -29,7 +29,7 @@ export function SessionActions({ session, onChanged }: { session: Session; onCha
   if (!ready && !queued) return null
   return (
     <>
-      {ready && <Button onClick={() => void run(() => sessionsApi(api).extend(session.id, 1))}>Pedir mais 1 h</Button>}
+      {ready && <Button onClick={() => void run(() => sessionsApi(api).extend(session.id, 'PT1H'))}>Pedir mais 1 h</Button>}
       {queued && (
         <>
           <Button onClick={(event) => setAnchor(event.currentTarget)}>Pedir tamanho menor</Button>
