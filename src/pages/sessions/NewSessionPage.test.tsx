@@ -6,6 +6,7 @@ import { ME } from '@/test/me'
 import { fakeApi, problem } from '@/test/fakeApi'
 import { WithShell } from '@/test/fakeShell'
 import NewSessionPage from './NewSessionPage'
+import { expectNoSpinners } from '@/test/spinners'
 
 
 function api() {
@@ -34,6 +35,7 @@ test('the IDE comes from the card, cores carry their memory and the summary has 
   expect(await screen.findByRole('heading', { name: 'Nova sessão de RStudio' })).toBeInTheDocument()
   const cores = screen.getByRole('combobox', { name: 'Núcleos' })
   expect(cores).toHaveValue('2 núcleos')
+  expectNoSpinners()
   expect(screen.getByText('4,8 GB de memória: ela vem com os núcleos.')).toBeInTheDocument()
   await userEvent.click(cores)
   const four = await screen.findByRole('option', { name: /4 núcleos/ })

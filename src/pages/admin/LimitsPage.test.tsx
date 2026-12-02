@@ -4,6 +4,7 @@ import { fakeShell } from '@/standalone/FakeShell'
 import { fakeApi, problem } from '@/test/fakeApi'
 import { WithShell } from '@/test/fakeShell'
 import LimitsPage from './LimitsPage'
+import { expectNoSpinners } from '@/test/spinners'
 
 const SETTINGS = {
   'session.cpus': { min: 1, max: 8, default: 2 },
@@ -56,6 +57,7 @@ test('only what changed is sent, and the AI window can be switched on', async ()
   await userEvent.clear(inactivity)
   await userEvent.type(inactivity, '45')
   await userEvent.click(within(form).getByLabelText('Janela da IA todos os dias'))
+  expectNoSpinners()
   await userEvent.click(within(form).getByRole('button', { name: 'Salvar limites' }))
   expect(await within(form).findByText('Limites salvos.')).toBeInTheDocument()
   expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
@@ -84,7 +86,7 @@ test('class limits: empty is no limit', async () => {
   const card = await screen.findByLabelText('Classes')
   const fundo = within(card).getByLabelText('Classe fundo (prioridade 0)')
   await userEvent.clear(fundo)
-  await userEvent.type(within(card).getByLabelText('Classe alta (prioridade 1000)'), '12')
+  await userEvent.type(within(card).getByLabelText('Classe alta (prioridade 1000)'), '1x2')
   await userEvent.click(within(card).getByRole('button', { name: 'Salvar classes' }))
   expect(await within(card).findByText('Classes salvas.')).toBeInTheDocument()
   expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ limits: { alta: 12, normal: null, fundo: null } })

@@ -1,8 +1,8 @@
 import type { IApi } from '@svar-ui/react-filemanager'
-import { apiPath, BAD_NAME_TEXT, connect, entities, type FileOps, LOCKED_TEXT, menuFor } from './fileManager'
+import { apiPath, BAD_NAME_TEXT, connect, entities, type FileOps, LOCKED_TEXT, menuFor, oneClickBack, parentOf } from './fileManager'
 
 /** SVAR's bus as the adapter sees it: the intercepts it registers, and what it executes. */
-function fakeFm() {
+function fakeFm(paths: string[] = ['/'], activePanel = 0) {
   const handlers = new Map<string, (ev: never) => unknown>()
   const executed: { action: string; params: unknown }[] = []
   const fm = {
@@ -10,6 +10,7 @@ function fakeFm() {
     exec: async (action: string, params: unknown) => {
       executed.push({ action, params })
     },
+    getState: () => ({ activePanel, panels: paths.map((path) => ({ path })) }),
   } as unknown as IApi
   const run = (action: string, ev: unknown) => handlers.get(action)!(ev as never)
   return { fm, run, executed }
@@ -110,4 +111,97 @@ test('the menus: no copy, download or new empty file; locked leaves only what ad
   expect(ids(menuFor(false)('add'))).toEqual(['add-folder', 'upload'])
   expect(ids(menuFor(true)('file'))).toEqual([])
   expect(ids(menuFor(true)('add'))).toEqual(['add-folder', 'upload'])
+})
+
+/** The file manager's frame with one row inside, whose click SVAR turns into `select-file`. */
+function frame(onClick: (row: HTMLElement) => void, panel?: number) {
+  const node = document.createElement('div')
+  const holder = document.createElement('div')
+  if (panel !== undefined) holder.setAttribute('data-panel', String(panel))
+  const row = document.createElement('div')
+  holder.append(row)
+  node.append(holder)
+  row.addEventListener('click', () => onClick(row))
+  const dblclicks = vi.fn()
+  row.addEventListener('dblclick', dblclicks)
+  const click = (detail = 1) => row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
+  const dblclick = () => row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }))
+  const key = () => row.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowUp' }))
+  return { node, row, click, dblclick, key, dblclicks }
+}
+
+test('parentOf: one folder up, down to the root', () => {
+  expect(parentOf('/dados/2026/nov')).toBe('/dados/2026')
+  expect(parentOf('/dados')).toBe('/')
+})
+
+test('one click on the parent-folder row goes up and leaves the folder it came from selected', () => {
+  const { fm, run, executed } = fakeFm(['/dados/2026'])
+  const back = oneClickBack()
+  back.connect(fm)
+  let result: unknown
+  const { node, click } = frame(() => (result = run('select-file', { type: 'navigation' })))
+  back.attach(node)
+  click()
+  expect(result).toBe(false)
+  expect(executed).toEqual([{ action: 'set-path', params: { id: '/dados', panel: 0, selected: ['/dados/2026'] } }])
+})
+
+test('the double click after it goes up only once, and opens nothing that lands under the pointer', () => {
+  const { fm, run, executed } = fakeFm(['/dados'])
+  const back = oneClickBack()
+  back.connect(fm)
+  const { node, click, dblclick, dblclicks } = frame(() => run('select-file', { type: 'navigation' }))
+  back.attach(node)
+  click(1)
+  click(2)
+  dblclick()
+  expect(dblclicks).not.toHaveBeenCalled()
+  expect(executed.filter((e) => e.action === 'set-path')).toHaveLength(2)
+})
+
+test('a click and a double click on a folder or file only select and open, as before', () => {
+  const { fm, run, executed } = fakeFm(['/dados'])
+  const back = oneClickBack()
+  back.connect(fm)
+  const results: unknown[] = []
+  const { node, click, dblclick, dblclicks } = frame(() => results.push(run('select-file', { id: '/dados/a.csv' })))
+  back.attach(node)
+  click(1)
+  click(2)
+  dblclick()
+  expect(results).toEqual([undefined, undefined])
+  expect(dblclicks).toHaveBeenCalledTimes(1)
+  expect(executed).toEqual([])
+})
+
+test('the arrow keys landing on the parent-folder row only select it', () => {
+  const { fm, run, executed } = fakeFm(['/dados'])
+  const back = oneClickBack()
+  back.connect(fm)
+  const { node, row, click, key } = frame(() => {})
+  back.attach(node)
+  let result: unknown
+  row.addEventListener('keydown', () => (result = run('select-file', { type: 'navigation' })))
+  key()
+  expect(result).toBeUndefined()
+  click()
+  key()
+  expect(result).toBeUndefined()
+  expect(executed).toEqual([])
+})
+
+test('in two panels, the click goes up in the panel it was made in; nothing above the root', () => {
+  const { fm, run, executed } = fakeFm(['/', '/dados/x'], 0)
+  const back = oneClickBack()
+  back.connect(fm)
+  const right = frame(() => run('select-file', { type: 'navigation' }), 1)
+  const detach = back.attach(right.node)
+  right.click()
+  expect(executed).toEqual([{ action: 'set-path', params: { id: '/dados', panel: 1, selected: ['/dados/x'] } }])
+  detach()
+  const left = frame(() => run('select-file', { type: 'navigation' }), 0)
+  back.attach(left.node)
+  left.click()
+  expect(executed).toHaveLength(1)
 })
