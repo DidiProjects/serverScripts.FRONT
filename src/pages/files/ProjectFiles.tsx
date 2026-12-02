@@ -13,7 +13,7 @@ import { useApi } from '@/services/api'
 import { type ProjectDetail, projectsApi } from '@/services/projects'
 import { IDE_NAMES, sessionsApi } from '@/services/sessions'
 import { CloseProject } from './CloseProject'
-import { connect, type FileOps, menuFor } from './fileManager'
+import { connect, type FileOps, menuFor, oneClickBack } from './fileManager'
 import { fileIcon } from './svar/icons'
 import { PT_BR } from './svar/locale'
 import { ensureSvarStyles } from './svar/styles'
@@ -113,6 +113,10 @@ export function ProjectFiles({ slug, onClosed, now }: { slug: string; onClosed: 
 
   useInsertionEffect(() => ensureSvarStyles(), [])
 
+  const [back] = useState(oneClickBack)
+  const frame = useRef<HTMLDivElement>(null)
+  useEffect(() => back.attach(frame.current!), [back])
+
   const init = useCallback(
     (fm: IApi) => {
       const files = projectsApi(api)
@@ -130,8 +134,9 @@ export function ProjectFiles({ slug, onClosed, now }: { slug: string; onClosed: 
         onError: setError,
       }
       refreshRef.current = connect(fm, ops)
+      back.connect(fm)
     },
-    [api, slug, startUpload, reloadProject],
+    [api, slug, startUpload, reloadProject, back],
   )
 
   const menuOptions = useMemo(() => menuFor(locked), [locked])
@@ -158,6 +163,7 @@ export function ProjectFiles({ slug, onClosed, now }: { slug: string; onClosed: 
       )}
       <UploadList rows={uploads.rows} onPause={uploads.pause} onResume={uploads.resume} onCancel={uploads.cancel} />
       <Box
+        ref={frame}
         aria-label="Arquivos do projeto"
         role="region"
         sx={{

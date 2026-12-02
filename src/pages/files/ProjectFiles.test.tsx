@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fakeShell } from '@/standalone/FakeShell'
 import { fakeApi, problem } from '@/test/fakeApi'
@@ -128,4 +128,26 @@ test('a session or a booking refuses the close, in words', async () => {
   await userEvent.type(screen.getByLabelText('Digite painel para confirmar'), 'painel')
   await userEvent.click(screen.getByRole('button', { name: 'Encerrar e apagar tudo' }))
   expect(await screen.findByText(/Outra pessoa está usando o projeto agora/)).toBeInTheDocument()
+})
+
+test('one click on "Voltar para a pasta de cima" goes back up; one click on a folder only selects it', async () => {
+  const at = '2026-11-20T10:00:00Z'
+  fakeApi()
+    .on('GET', '/v1/projects/painel', () => ({ body: project() }))
+    .on('GET', '/v1/sessions', () => ({ body: { items: [] } }))
+    .on('GET', '/v1/projects/painel/files', (call) =>
+      new URL(call.path, 'http://api.test').searchParams.get('path')
+        ? { body: { path: 'dados', items: [{ name: 'b.csv', type: 'file', size: 1, modified_at: at, modified_by: 'ana' }] } }
+        : { body: { path: '', items: [{ name: 'dados', type: 'dir', size: null, modified_at: at, modified_by: 'ana' }] } },
+    )
+  mount()
+  const folder = await screen.findByText('dados')
+  await userEvent.click(folder)
+  expect(screen.queryByText('Voltar para a pasta de cima')).toBeNull()
+  fireEvent.dblClick(folder)
+  expect(await screen.findByText('b.csv')).toBeInTheDocument()
+  await userEvent.click(screen.getByText('Voltar para a pasta de cima'))
+  await vi.waitFor(() => expect(screen.queryByText('b.csv')).toBeNull())
+  expect(screen.queryByText('Voltar para a pasta de cima')).toBeNull()
+  expect(screen.getAllByText('dados').length).toBeGreaterThan(0)
 })
