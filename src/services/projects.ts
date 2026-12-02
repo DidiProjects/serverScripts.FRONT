@@ -1,4 +1,5 @@
 import type { Api } from './api'
+import type { Limits } from './newSession'
 
 export interface ProjectSummary {
   slug: string
@@ -12,13 +13,7 @@ export interface Me {
   display_name: string | null
   is_admin: boolean
   projects: ProjectSummary[]
-  limits: {
-    cpus: [number, number]
-    memory_mb_per_cpu: number
-    hours: [number, number]
-    concurrent_sessions: number
-    weekly_scheduled_hours: number
-  }
+  limits: Limits
 }
 
 export interface ProjectDetail {

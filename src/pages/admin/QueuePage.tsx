@@ -120,7 +120,7 @@ export default function QueuePage() {
                 ) : (
                   <>
                     {['starting', 'ready'].includes(s.state) && (
-                      <Button size="small" onClick={() => void act(() => admin.extendSession(s.session_id, 1))}>
+                      <Button size="small" onClick={() => void act(() => admin.extendSession(s.session_id, 'PT1H'))}>
                         +1 h
                       </Button>
                     )}

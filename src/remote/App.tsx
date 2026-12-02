@@ -6,7 +6,7 @@ import { type ShellContext, ShellReact, SUPPORTED_CONTRACT } from './shell'
  * applies, since MUI is a shared singleton. */
 export default function App({ shell }: { shell: ShellContext }) {
   if (shell.contract !== SUPPORTED_CONTRACT) {
-    return <Alert severity="warning">Atualize a página para usar o Scripts.</Alert>
+    return <Alert severity="warning">Atualize a página para usar o Servidor.</Alert>
   }
   return (
     <ShellReact.Provider value={shell}>
