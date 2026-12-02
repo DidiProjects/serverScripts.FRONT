@@ -5,7 +5,7 @@ São duas interfaces para quem escreve scripts mas não opera servidores:
 
 1. **Arquivos**, sempre disponível e sem fila: ver a pasta do projeto, enviar, criar pastas,
    renomear, mover e apagar. O portal **nunca** mostra nem baixa o conteúdo de um arquivo.
-2. **Sessões**, pedidas na fila: um cartão por IDE (JupyterLab, RStudio, VS Code; Terminal em breve),
+2. **Sessões**, pedidas na fila: um cartão por IDE (JupyterLab, RStudio, VS Code e Terminal),
    núcleos (a memória vem junto), duração em hh:mm, os pacotes e quando começar. Quando a sessão fica pronta, o IDE abre numa aba
    própria sobre a mesma pasta, e continua rodando com a aba fechada até o fim do tempo.
 

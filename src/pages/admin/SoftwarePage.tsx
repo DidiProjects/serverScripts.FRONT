@@ -16,7 +16,12 @@ import { ApiError, useApi } from '@/services/api'
 
 type Runtime = 'r' | 'python' | 'node'
 const RUNTIMES: Runtime[] = ['r', 'python', 'node']
-const IDES: Record<string, string> = { rstudio: 'RStudio', jupyter: 'JupyterLab', vscode: 'VS Code' }
+const IDES: Record<string, string> = {
+  rstudio: 'RStudio',
+  jupyter: 'JupyterLab',
+  vscode: 'VS Code',
+  terminal: 'Terminal',
+}
 
 /** Software e internet (docs/TELAS.md section 11): the IDE images, the default package lists, and
  * the projects with internet. Packages always come from the internal mirrors (decision 12.24). */
