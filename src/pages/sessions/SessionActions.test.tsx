@@ -42,7 +42,7 @@ test('one more hour for an open session', async () => {
   mount(session(), onChanged)
   await userEvent.click(screen.getByRole('button', { name: 'Pedir mais 1 h' }))
   await vi.waitFor(() => expect(onChanged).toHaveBeenCalled())
-  expect(calls[0].body).toEqual({ hours: 1 })
+  expect(calls[0].body).toEqual({ duration: 'PT1H' })
 })
 
 test('more time colliding with a reservation is said in words', async () => {

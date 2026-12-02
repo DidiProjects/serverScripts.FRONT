@@ -2,17 +2,11 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { fakeShell } from '@/standalone/FakeShell'
+import { ME } from '@/test/me'
 import { fakeApi, problem } from '@/test/fakeApi'
 import { WithShell } from '@/test/fakeShell'
 import NewSessionPage from './NewSessionPage'
 
-const ME = {
-  username: 'ana',
-  display_name: 'Ana',
-  is_admin: false,
-  projects: [{ slug: 'painel', name: 'Painel', kind: 'team', members: 2 }],
-  limits: { cpus: [1, 8], memory_mb_per_cpu: 2457, hours: [1, 12], concurrent_sessions: 2, weekly_scheduled_hours: 40 },
-}
 
 function api() {
   return fakeApi()
@@ -23,9 +17,9 @@ function api() {
     }))
 }
 
-function mount() {
+function mount(path = '/sessoes/nova?projeto=painel&ide=rstudio') {
   render(
-    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })} path="/sessoes/nova?projeto=painel">
+    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })} path={path}>
       <Routes>
         <Route path="/sessoes/nova" element={<NewSessionPage />} />
         <Route path="/sessoes" element={<p>lista de sessões</p>} />
@@ -34,21 +28,52 @@ function mount() {
   )
 }
 
-test('cores carry their memory, no memory field, and the summary has the estimate and its reason', async () => {
-  api()
+test('the IDE comes from the card, cores carry their memory and the summary has the estimate', async () => {
+  const calls = api().calls
   mount()
-  const cores = await screen.findByRole('group', { name: 'Núcleos' })
-  expect(within(cores).getByRole('button', { name: /4 · 9,6 GB/ })).toBeInTheDocument()
-  expect(within(cores).queryByRole('button', { name: /^9 ·/ })).toBeNull()
-  expect(screen.queryByLabelText(/memória/i)).toBeNull()
-  expect(screen.getByText('Precisa de mais memória? Escolha mais núcleos.')).toBeInTheDocument()
-  const summary = screen.getByLabelText('Resumo')
-  expect(await within(summary).findByText(/Previsão: começa por volta de .* \(o servidor está reservado até lá\)/)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Nova sessão de RStudio' })).toBeInTheDocument()
+  const cores = screen.getByRole('combobox', { name: 'Núcleos' })
+  expect(cores).toHaveValue('2 núcleos')
+  expect(screen.getByText('4,8 GB de memória: ela vem com os núcleos.')).toBeInTheDocument()
+  await userEvent.click(cores)
+  const four = await screen.findByRole('option', { name: /4 núcleos/ })
+  expect(four).toHaveTextContent('9,6 GB')
+  await userEvent.click(four)
+  expect(screen.getByLabelText('Resumo')).toHaveTextContent('4 núcleos · 9,6 GB')
+  expect(await within(screen.getByLabelText('Resumo')).findByText(/previsão por volta de/)).toBeInTheDocument()
+  expect(calls.some((c) => c.path.includes('/v1/sessions/availability') && c.path.includes('duration=PT4H'))).toBe(true)
+})
+
+test('the duration is typed as hh:mm, in quarters of an hour, and goes as ISO 8601', async () => {
+  const calls = api().on('POST', '/v1/sessions', () => ({ status: 201, body: { id: 'new' } })).calls
+  mount()
+  const duration = await screen.findByRole('textbox', { name: 'Duração' })
+  expect(duration).toHaveValue('04:00')
+  await userEvent.clear(duration)
+  await userEvent.type(duration, '03:20')
+  expect(screen.getByText('Em passos de 15 minutos (00, 15, 30 ou 45).')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Pedir sessão' })).toBeDisabled()
+  await userEvent.clear(duration)
+  await userEvent.type(duration, '00:30')
+  expect(screen.getByText('Entre 01:00 e 12:00.')).toBeInTheDocument()
+  await userEvent.clear(duration)
+  await userEvent.type(duration, '03:30')
+  expect(screen.getByLabelText('Resumo')).toHaveTextContent('3 h 30 min')
+  await userEvent.click(screen.getByRole('button', { name: 'Pedir sessão' }))
+  expect(await screen.findByText('lista de sessões')).toBeInTheDocument()
+  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+    project: 'painel',
+    ide: 'rstudio',
+    cpus: 2,
+    duration: 'PT3H30M',
+    mode: 'asap',
+  })
 })
 
 test('packages follow the IDE and can be edited and restored; the request carries only what changed', async () => {
   const calls = api().on('POST', '/v1/sessions', () => ({ status: 201, body: { id: 'new' } })).calls
   mount()
+  await userEvent.click(await screen.findByRole('button', { name: /Pacotes instalados antes de abrir/ }))
   const r = await screen.findByRole('group', { name: 'Pacotes R' })
   // MUI's chip deletes with its CancelIcon.
   await userEvent.click(within(within(r).getByRole('button', { name: 'sf' })).getByTestId('CancelIcon'))
@@ -57,16 +82,18 @@ test('packages follow the IDE and can be edited and restored; the request carrie
   expect(within(r).getByText('sf')).toBeInTheDocument()
   await userEvent.type(within(r).getByLabelText('Adicionar pacote R'), 'terra{Enter}')
 
-  await userEvent.click(screen.getByRole('radio', { name: /JupyterLab/ }))
+  await userEvent.click(screen.getByRole('combobox', { name: 'IDE' }))
+  await userEvent.click(await screen.findByRole('option', { name: 'JupyterLab' }))
   expect(await screen.findByRole('group', { name: 'Pacotes Python' })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('radio', { name: /RStudio/ }))
+  await userEvent.click(screen.getByRole('combobox', { name: 'IDE' }))
+  await userEvent.click(await screen.findByRole('option', { name: 'RStudio' }))
   await userEvent.click(screen.getByRole('button', { name: 'Pedir sessão' }))
   expect(await screen.findByText('lista de sessões')).toBeInTheDocument()
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
     project: 'painel',
     ide: 'rstudio',
     cpus: 2,
-    hours: 4,
+    duration: 'PT4H',
     mode: 'asap',
     packages: { r: ['dplyr', 'sf', 'terra'] },
   })

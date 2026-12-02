@@ -5,8 +5,12 @@ export type Runtime = 'r' | 'python' | 'node'
 
 export interface Limits {
   cpus: [number, number]
+  cpus_default: number
   memory_mb_per_cpu: number
   hours: [number, number]
+  /** The same limits as ISO 8601 durations (PT1H, PT12H), which the hh:mm field uses. */
+  duration: [string, string]
+  duration_default: string
   concurrent_sessions: number
   weekly_scheduled_hours: number
 }
@@ -21,8 +25,10 @@ export interface SessionRequest {
   project: string
   ide: Ide
   cpus: number
-  hours: number
+  /** ISO 8601, in steps of 15 minutes (PT3H30M). */
+  duration: string
   mode: 'asap' | 'scheduled'
+  /** RFC 3339 with its offset (2026-12-04T09:00:00-03:00). */
   start?: string
   packages?: Partial<Record<Runtime, string[]>>
 }
@@ -37,9 +43,9 @@ export const RUNTIMES: Record<Ide, Runtime[]> = {
 export const newSessionApi = (api: Api) => ({
   limits: () => api.get<{ limits: Limits }>('/v1/me').then((me) => me.limits),
   packages: (slug: string) => api.get<Record<Runtime, string[]>>(`/v1/projects/${encodeURIComponent(slug)}/packages`),
-  availability: (slug: string, cpus: number, hours: number, from?: string, days = 7) =>
+  availability: (slug: string, cpus: number, duration: string, from?: string, days = 7) =>
     api.get<Availability>(
-      `/v1/sessions/availability?project=${encodeURIComponent(slug)}&cpus=${cpus}&hours=${hours}&days=${days}` +
+      `/v1/sessions/availability?project=${encodeURIComponent(slug)}&cpus=${cpus}&duration=${duration}&days=${days}` +
         (from ? `&from=${encodeURIComponent(from)}` : ''),
     ),
   request: (body: SessionRequest) => api.post<Session>('/v1/sessions', body),

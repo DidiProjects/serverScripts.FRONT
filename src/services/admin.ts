@@ -41,13 +41,35 @@ export interface AdminQueue {
 
 export const JOB_CLASSES = ['alta', 'normal', 'fundo'] as const
 
+export interface HistoryEntry {
+  id: string
+  at: string
+  kind: 'person' | 'service'
+  who: string
+  what: 'session' | 'llm_batch' | 'reservation'
+  ide: string | null
+  project: string | null
+  cpus: number | null
+  memory_mb: number | null
+  /** ISO 8601. */
+  duration: string | null
+  state: string
+  end_reason: string | null
+  items_total: number | null
+  items_done: number | null
+}
+
+export type HistoryKind = 'all' | 'person' | 'service'
+
 export const adminApi = (api: Api) => ({
+  history: (kind: HistoryKind, from?: string) =>
+    api.get<HistoryEntry[]>(`/v1/admin/history?kind=${kind}${from ? `&from=${encodeURIComponent(from)}` : ''}`),
   server: () => api.get<Server>('/v1/admin/server'),
   pause: () => api.post('/v1/admin/server/pause'),
   resume: () => api.post('/v1/admin/server/resume'),
   queue: () => api.get<AdminQueue>('/v1/admin/queue'),
   endSession: (id: string) => api.post(`/v1/admin/sessions/${id}/end`),
-  extendSession: (id: string, hours: number) => api.post(`/v1/admin/sessions/${id}/extend`, { hours }),
+  extendSession: (id: string, duration: string) => api.post(`/v1/admin/sessions/${id}/extend`, { duration }),
   setClass: (jobId: number, jobClass: string) => api.post(`/v1/admin/jobs/${jobId}/class`, { job_class: jobClass }),
   settings: () => api.get<{ settings: Settings }>('/v1/admin/settings').then((r) => r.settings),
   changeSettings: (changes: Partial<Settings>) =>
