@@ -1,0 +1,112 @@
+name: Deploy to Home Server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    name: Lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:run
+
+  deploy:
+    name: Build image and deploy
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set lowercase image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+          cache-from: type=registry,ref=${{ steps.image.outputs.name }}:buildcache
+          cache-to: type=registry,ref=${{ steps.image.outputs.name }}:buildcache,mode=max
+
+      - name: Setup Tailscale
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TAILSCALE_CLIENT_SECRET }}
+          tags: tag:github-actions
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.8.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Deploy serverscripts-front
+        run: |
+          ssh -o StrictHostKeyChecking=no -p 1024 diego@${{ vars.TAILSCALE_IP }} << EOF
+          set -e
+          IMAGE="${{ steps.image.outputs.name }}:${{ github.sha }}"
+
+          # The job token expires with the job: log in under a throwaway config so it is
+          # not left in root's docker config (where it would break later anonymous pulls).
+          PULL_CONFIG=\$(mktemp -d)
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker --config "\${PULL_CONFIG}" login ghcr.io -u ${{ github.actor }} --password-stdin
+          sudo docker --config "\${PULL_CONFIG}" pull "\${IMAGE}"
+          sudo rm -rf "\${PULL_CONFIG}"
+
+          sudo docker stop serverscripts-front || true
+          sudo docker rm serverscripts-front || true
+
+          # Only reachable from the host: cloudflared publishes it (docs/ARQUITETURA.md, section 1).
+          sudo docker run -d --name serverscripts-front \
+            --label app=serverscripts-front \
+            --label project=serverscripts \
+            --restart=unless-stopped \
+            -p 127.0.0.1:13014:8080 \
+            --read-only \
+            --tmpfs /tmp \
+            --cap-drop=ALL \
+            --security-opt no-new-privileges:true \
+            "\${IMAGE}"
+
+          for i in \$(seq 1 12); do
+            STATUS=\$(sudo docker inspect serverscripts-front --format='{{.State.Health.Status}}')
+            [ "\${STATUS}" = "healthy" ] && { echo "serverscripts-front is healthy"; break; }
+            if [ \$i -eq 12 ]; then
+              echo "serverscripts-front did not become healthy (status: \${STATUS})"
+              sudo docker logs --tail 30 serverscripts-front
+              exit 1
+            fi
+            sleep 5
+          done
+          curl -fsS -o /dev/null http://127.0.0.1:13014/ && echo "index served on 127.0.0.1:13014"
+
+          # Older serverscripts-front images; the running one is in use and stays.
+          sudo docker image prune -a -f --filter "label=app=serverscripts-front" >/dev/null || true
+          EOF
