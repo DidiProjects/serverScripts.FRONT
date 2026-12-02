@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, parsePath } from 'react-router'
 import { type ShellContext, ShellReact } from '@/remote/shell'
 import { fakeShell } from '@/standalone/FakeShell'
 
@@ -7,15 +7,18 @@ import { fakeShell } from '@/standalone/FakeShell'
 export function WithShell({
   shell = fakeShell(),
   path = '/',
+  state,
   children,
 }: {
   shell?: ShellContext
   path?: string
+  /** The router location's state, as a navigate(…, { state }) leaves it. */
+  state?: unknown
   children: ReactNode
 }) {
   return (
     <ShellReact.Provider value={shell}>
-      <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter>
+      <MemoryRouter initialEntries={[state === undefined ? path : { ...parsePath(path), state }]}>{children}</MemoryRouter>
     </ShellReact.Provider>
   )
 }
