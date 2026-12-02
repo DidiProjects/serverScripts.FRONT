@@ -32,6 +32,7 @@ export const manifest = {
     { label: 'Nova sessão de JupyterLab', path: 'sessoes/nova?ide=jupyter', keywords: 'jupyter python notebook ide' },
     { label: 'Nova sessão de RStudio', path: 'sessoes/nova?ide=rstudio', keywords: 'rstudio r ide' },
     { label: 'Nova sessão de VS Code', path: 'sessoes/nova?ide=vscode', keywords: 'vscode code ide' },
+    { label: 'Nova sessão de Terminal', path: 'sessoes/nova?ide=terminal', keywords: 'terminal bash shell linha de comando' },
     { label: 'Enviar arquivos', path: 'arquivos', keywords: 'upload base dados' },
   ],
 } as const

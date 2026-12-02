@@ -16,7 +16,12 @@ import { errorText } from '@/i18n/messages'
 import { adminApi, JOB_CLASSES, type QueueEntry } from '@/services/admin'
 import { ApiError, useApi } from '@/services/api'
 
-const IDES: Record<string, string> = { rstudio: 'RStudio', jupyter: 'JupyterLab', vscode: 'VS Code' }
+const IDES: Record<string, string> = {
+  rstudio: 'RStudio',
+  jupyter: 'JupyterLab',
+  vscode: 'VS Code',
+  terminal: 'Terminal',
+}
 const REFRESH_MS = 15_000
 
 /** Fila completa (docs/TELAS.md section 5): every live session with its class and resources;

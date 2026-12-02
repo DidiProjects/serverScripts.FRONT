@@ -37,7 +37,7 @@ const OFFERS: Record<IdeOption['id'], string> = {
   jupyter: 'Notebooks em Python, com o ambiente do projeto e terminal.',
   rstudio: 'R com a biblioteca do projeto, scripts e relatórios.',
   vscode: 'Editor completo para scripts em qualquer linguagem.',
-  terminal: 'Só a linha de comando, mais leve, para rodar scripts longos.',
+  terminal: 'Só a linha de comando, para scripts longos: fechar a aba não para o que está rodando.',
 }
 
 /** The IDE's mark on its card: two letters on its own colour. */
