@@ -94,7 +94,7 @@ export function SessionCard({
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
             {session.state === 'ready' && session.open_url && (
               <Button variant="contained" href={session.open_url} target="_blank" rel="noopener">
-                Voltar ao {ide}
+                Abrir o {ide}
               </Button>
             )}
             {actions}
@@ -154,7 +154,12 @@ function Status({ session, now, ide }: { session: Session; now: number; ide: str
       return <Typography>{start ? `Começa ${day(start, now)} às ${clock(start)}, garantido.` : 'Horário garantido.'}</Typography>
     }
     case 'starting':
-      return <Typography>Iniciando o {ide}…</Typography>
+      return (
+        <div>
+          <Typography>Iniciando o {ide}…</Typography>
+          <LinearProgress aria-label={`Iniciando o ${ide}`} />
+        </div>
+      )
     case 'ready': {
       if (session.idle && session.idle.minutes >= session.idle.warn_at && session.ends_at) {
         const endsAt = new Date(now + (session.idle.end_at - session.idle.minutes) * 60000).toISOString()

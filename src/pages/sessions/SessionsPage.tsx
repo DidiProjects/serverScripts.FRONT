@@ -43,6 +43,10 @@ export default function SessionsPage() {
   const past = useLoad(() => sessionsApi(api).list('past'))
   const healthy = useEventsHealthy()
   const created = (useLocation().state as { created?: string } | null)?.created
+  // The notice stays only while the session just asked for is on its way: once it is ready, its card
+  // has the button that opens it.
+  const items = active.result.state === 'ready' ? active.result.data.items : []
+  const waiting = created !== undefined && items.some((s) => s.id === created && s.state !== 'ready')
   const reload = () => {
     active.reload()
     past.reload()
@@ -67,7 +71,9 @@ export default function SessionsPage() {
           Nova sessão
         </Button>
       </Box>
-      {created && <Alert severity="success">Sessão pedida. Avisamos por e-mail quando estiver pronta.</Alert>}
+      {waiting && (
+        <Alert severity="info">Sessão pedida. O botão para abrir aparece no cartão dela assim que estiver pronta.</Alert>
+      )}
       {active.result.state === 'loading' && <Skeleton variant="rounded" height={140} />}
       {active.result.state === 'error' && <Alert severity="error">{active.result.error.message}</Alert>}
       {active.result.state === 'ready' &&
