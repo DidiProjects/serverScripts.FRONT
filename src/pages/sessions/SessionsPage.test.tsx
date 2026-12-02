@@ -61,13 +61,19 @@ test('scheduled says when, guaranteed', () => {
   expect(c).toHaveTextContent(/Começa amanhã às .*, garantido\./)
 })
 
-test('ready: time left, back to the IDE in a new tab, and a confirmed end', async () => {
+test('starting says so, with a progress bar', () => {
+  const c = card(session({ state: 'starting', open_url: null }))
+  expect(c).toHaveTextContent('Iniciando o RStudio…')
+  expect(within(c).getByRole('progressbar', { name: 'Iniciando o RStudio' })).toBeInTheDocument()
+})
+
+test('ready: time left, open the IDE in a new tab, and a confirmed end', async () => {
   const onChanged = vi.fn()
   const api = fakeApi().on('POST', '/v1/sessions/s1/end', () => ({ body: session({ state: 'ending' }) }))
   const c = card(session(), onChanged)
   expect(c).toHaveTextContent('Termina em 1 h 30 min')
   expect(c).toHaveTextContent('Continua ligada com a aba fechada.')
-  const back = within(c).getByRole('link', { name: 'Voltar ao RStudio' })
+  const back = within(c).getByRole('link', { name: 'Abrir o RStudio' })
   expect(back).toHaveAttribute('href', 'https://exec.test/user/ana/painel/')
   expect(back).toHaveAttribute('target', '_blank')
   await userEvent.click(within(c).getByRole('button', { name: 'Encerrar' }))
@@ -133,4 +139,31 @@ test('the page: open sessions as cards, and the history with the oversized seal'
   const history = await screen.findByRole('table', { name: 'Histórico' })
   expect(history).toHaveTextContent('Pediu mais que o necessário')
   expect(history).toHaveTextContent('o tempo pedido acabou')
+})
+
+test('the notice of a session just asked for goes away once it is ready', async () => {
+  let state: Session['state'] = 'starting'
+  fakeApi()
+    .on('GET', '/v1/sessions', (call) =>
+      call.path.endsWith('state=active')
+        ? { body: { items: [session({ state, open_url: state === 'ready' ? 'https://exec.test/user/ana/painel/' : null })] } }
+        : { body: { items: [] } },
+    )
+    .on('GET', '/v1/events', () => ({ status: 503, body: {} }))
+  const { unmount } = render(
+    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })} state={{ created: 's1' }}>
+      <SessionsPage />
+    </WithShell>,
+  )
+  expect(await screen.findByText(/Sessão pedida\. O botão para abrir aparece/)).toBeInTheDocument()
+  unmount()
+
+  state = 'ready'
+  render(
+    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })} state={{ created: 's1' }}>
+      <SessionsPage />
+    </WithShell>,
+  )
+  expect(await screen.findByRole('link', { name: 'Abrir o RStudio' })).toBeInTheDocument()
+  expect(screen.queryByText(/Sessão pedida/)).not.toBeInTheDocument()
 })
