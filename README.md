@@ -5,8 +5,8 @@ São duas interfaces para quem escreve scripts mas não opera servidores:
 
 1. **Arquivos**, sempre disponível e sem fila: ver a pasta do projeto, enviar, criar pastas,
    renomear, mover e apagar. O portal **nunca** mostra nem baixa o conteúdo de um arquivo.
-2. **Sessões de IDE**, pedidas na fila: escolher o IDE (RStudio, JupyterLab ou VS Code), CPUs,
-   memória, duração, os pacotes e quando começar. Quando a sessão fica pronta, o IDE abre numa aba
+2. **Sessões**, pedidas na fila: um cartão por IDE (JupyterLab, RStudio, VS Code; Terminal em breve),
+   núcleos (a memória vem junto), duração em hh:mm, os pacotes e quando começar. Quando a sessão fica pronta, o IDE abre numa aba
    própria sobre a mesma pasta, e continua rodando com a aba fechada até o fim do tempo.
 
 Mais as telas de **admin**, que gerenciam sessões e projetos sem ver nomes nem conteúdo de

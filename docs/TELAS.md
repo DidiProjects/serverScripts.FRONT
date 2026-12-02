@@ -45,21 +45,22 @@ conteúdo de um arquivo, abra o projeto numa sessão de IDE."
 
 ---
 
-### 2. Nova sessão — `/scripts/sessoes/nova`
+### 2. Nova sessão — `/scripts/sessoes/nova?ide=<id>`
 
-**Para quê:** pedir um computador com IDE.
+**Para quê:** pedir um computador com IDE. Chega-se a ela pelo cartão do IDE em Sessões
+(INFRA `docs/plano/UX-SERVIDOR.md`).
 
-Formulário em uma coluna, resumo fixo ao lado:
+Formulário à esquerda, resumo ao lado (fixo no desktop; abaixo do formulário no celular):
 
 | Campo | Regras |
 |---|---|
-| Projeto | projetos da pessoa; se trancado no período, mostra quem e até quando |
-| IDE | RStudio, JupyterLab, VS Code (cartões com o que cada um oferece) |
-| Núcleos | opções dentro do limite (`GET /v1/me`); acima do limite, desabilitadas com dica. Cada opção mostra a memória que traz: "4 núcleos · 9,6 GB" (`limits.memory_mb_per_cpu`). Não há campo de memória (plano, decisão 12.22); dica: "Precisa de mais memória? Escolha mais núcleos." |
-| Duração | idem; texto: "A sessão fica ligada o tempo todo, mesmo com o navegador fechado. No fim do tempo ela é encerrada: o que estiver salvo na pasta fica." |
-| Pacotes | lista do projeto para o runtime do IDE, editável (adicionar, remover, versão opcional); "Restaurar padrão" |
-| Quando | **Assim que possível** ou **Em um horário marcado** |
-| Horário marcado | calendário dos próximos dias só com os **períodos livres** (`/v1/sessions/availability`), em blocos de 30 min; no celular, lista por dia |
+| Projeto | projetos da pessoa |
+| IDE | vem do cartão; dá para trocar |
+| Núcleos | **autocomplete** dentro de `limits.cpus` (`GET /v1/me`), começando em `cpus_default`. Cada opção mostra a memória que traz ("4 núcleos · 9,6 GB"); não há campo de memória (plano, decisão 12.22) |
+| Duração | campo **hh:mm**, entre `limits.duration` (ISO 8601), em passos de 15 min; enviado como ISO 8601 (`PT3H30M`) |
+| Quando | **Assim que possível** ou **Horário marcado** |
+| Horário marcado | **calendário** (MUI X `DateCalendar`, pt-BR) dos próximos 14 dias, só com os dias que têm período livre (`/v1/sessions/availability`); a **hora digitada** hh:mm, conferida contra os períodos livres do dia, que aparecem como atalhos; enviado em RFC 3339 com o fuso do navegador |
+| Pacotes | recolhido ("Pacotes instalados antes de abrir · N"): a lista do projeto para o runtime do IDE, editável; "Restaurar padrão" |
 
 **Internet:** não é campo; vem do projeto (plano, decisão 12.24). No resumo, uma linha fixa:
 "Pacotes: sempre disponíveis" e, conforme o projeto, "Sem internet" ou "Com internet: a sessão
@@ -72,7 +73,7 @@ projeto funciona nos dois casos.
 - marcado: "Garantido: amanhã das 8h às 12h";
 - horas agendadas na semana: "6 de 40 h usadas".
 
-**Botão:** "Pedir sessão" ou "Agendar sessão".
+**Botão:** "Pedir sessão" ou "Marcar sessão".
 
 **Erros tratados:** `slot_taken` (recarrega os períodos: "Esse horário acabou de ser ocupado.
 Escolha outro."), `project_locked`, `limit_exceeded`, `weekly_hours_exceeded`,
@@ -83,9 +84,13 @@ quando estiver pronta."
 
 ---
 
-### 3. Sessões — `/scripts/sessoes`
+### 3. Sessões — `/scripts/sessoes` (aba Iniciar) e `/scripts/sessoes/historico`
 
-**Para quê:** acompanhar e voltar às sessões.
+**Para quê:** acompanhar, voltar às sessões e iniciar outra.
+
+**Iniciar:** as sessões abertas, na fila ou marcadas (cartões abaixo) e, embaixo, **um cartão por
+IDE** de `GET /v1/ides` (JupyterLab, RStudio, VS Code, e Terminal como "Em breve" enquanto
+`available` for falso). "Iniciar" leva à Nova sessão com o IDE escolhido.
 
 Faixa no topo quando houver reserva em vigor: "O servidor está reservado para um serviço externo
 até 14h (16 de 24 CPUs)."
@@ -98,14 +103,15 @@ até 14h (16 de 24 CPUs)."
 | `queued` | posição, previsão, motivo traduzido; sugestão de tamanho menor | Pedir tamanho menor, Desistir |
 | `scheduled` | "Começa amanhã às 8h, garantido" | Cancelar |
 | `starting` | progresso real do JupyterHub ("iniciando o RStudio") | — |
-| `ready` | tempo restante (barra), tamanho, "Continua ligada com a aba fechada" | **Voltar ao RStudio** (abre `open_url` em aba nova), Pedir mais 1 h, Encerrar |
+| `ready` | tempo restante (barra), tamanho, "Continua ligada com a aba fechada" | **Abrir o RStudio** (abre `open_url` em aba nova), Pedir mais 1 h, Encerrar |
 | `ready` ociosa | "Sem uso há 22 min. Será encerrada às 15h40 se continuar assim." | Voltar ao IDE |
 | falha de pacotes | "3 pacotes não foram instalados: sf, terra, rgdal." com o log | Ver log |
 
 Confirmação de "Encerrar" na própria tela: "Encerrar agora? O que não foi salvo se perde."
 
-**Histórico:** projeto, IDE, tamanho pedido, quando, duração, uso máximo, e o selo "Pediu mais que
-o necessário" quando `oversized`.
+**Histórico** (aba própria): filtros de projeto e período; quando, IDE, projeto, pedido, **uso real
+em barras** (pico de memória e núcleos médios contra o pedido), duração, fim, e o aviso "Pediu
+mais que o necessário" quando `oversized`; o total de horas do período.
 
 **Eventos:** todos os `session.*`, `project.locked`/`unlocked`, `reservation.*`.
 
@@ -150,9 +156,11 @@ folga, sessões que seriam afetadas).
 Serviços vinculados (a conta nasce no authentik), classe, cotas, uso na semana, avisos
 automáticos; editar e suspender.
 
-### 9. IA em lotes — `/scripts/admin/ia`
-Modelo, lotes do dia, itens processados, tempo de IA, interrupções e tempo perdido recarregando o
-modelo; cancelar lote.
+### 9. Histórico — `/scripts/admin/historico`
+O que pessoas e serviços externos rodaram (`GET /v1/admin/history`): sessões, lotes de IA e
+reservas de serviços, filtráveis por Todos / Pessoas / Serviços externos e período. Lote em
+andamento: Cancelar. A IA não aparece em nenhuma tela das pessoas; `/scripts/admin/ia` redireciona
+para cá.
 
 ### 10. Projetos e retenção — `/scripts/admin/projetos`
 Projetos com tipo, membros (quantidade), espaço, cota (editável), último uso, dias até o
