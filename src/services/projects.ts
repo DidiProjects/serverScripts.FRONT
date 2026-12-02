@@ -46,11 +46,19 @@ export interface FileListing {
   items: FileItem[]
 }
 
+/** The IDEs' own files (caches, settings, history, the project's library): the session's home,
+ * at the project's top (serverScripts.INFRA). Not the person's work, so the portal never lists it. */
+export const IDE_FOLDER = '.ide'
+
 export const projectsApi = (api: Api) => ({
   me: () => api.get<Me>('/v1/me'),
   project: (slug: string) => api.get<ProjectDetail>(`/v1/projects/${encodeURIComponent(slug)}`),
   files: (slug: string, path: string) =>
-    api.get<FileListing>(`/v1/projects/${encodeURIComponent(slug)}/files?path=${encodeURIComponent(path)}`),
+    api
+      .get<FileListing>(`/v1/projects/${encodeURIComponent(slug)}/files?path=${encodeURIComponent(path)}`)
+      .then((listing) =>
+        path === '' ? { ...listing, items: listing.items.filter((item) => item.name !== IDE_FOLDER) } : listing,
+      ),
   mkdir: (slug: string, path: string) => api.post(`/v1/projects/${encodeURIComponent(slug)}/files/folders`, { path }),
   rename: (slug: string, path: string, newName: string) =>
     api.post(`/v1/projects/${encodeURIComponent(slug)}/files/rename`, { path, new_name: newName }),
