@@ -15,29 +15,32 @@ Convenções de texto: português, voz ativa, botão diz o que acontece ("Pedir 
 
 **Para quê:** organizar a pasta do projeto sem fila.
 
+A pasta é o **SVAR React File Manager** (`@svar-ui/react-filemanager`, MIT, tema Material com as
+cores do portal; INFRA `docs/plano/UX-SERVIDOR.md`), ligado à API por `src/pages/files/fileManager.ts`.
+
 | Elemento | Comportamento |
 |---|---|
 | Seletor de projeto | projetos da pessoa (`GET /v1/me`); lembra o último escolhido |
-| Caminho | migalhas clicáveis da pasta atual |
-| Tabela | nome, tipo, tamanho, alterado em, por quem. Pastas abrem com clique; arquivos **não** abrem |
-| Ações por linha | Renomear (edição na linha, Enter salva, Esc cancela), Mover (escolher pasta), Apagar (confirmação na linha: "Apagar? Apagar · Não"; pasta: "Apagar a pasta e tudo dentro?") |
-| Nova pasta | cria e já abre a edição do nome |
-| Enviar arquivos | botão + área de soltar; destino = pasta atual |
-| Lista de envios | progresso, velocidade, Pausar/Continuar, Cancelar; "Enviado e conferido" ao fim |
-| Quadro do projeto | tipo (individual ou equipe com N pessoas), espaço usado de cota com barra, último uso, "Abrir este projeto num IDE" |
-| Aviso de retenção | a 7 dias ou menos: "Este projeto será apagado em N dias por falta de uso. Abrir uma sessão ou enviar um arquivo renova o prazo." |
-| Projeto em uso | faixa "Bruno está com uma sessão neste projeto até 16h. Você pode enviar arquivos; renomear, mover e apagar voltam quando a sessão terminar." e ações desabilitadas |
-| Encerrar projeto | no fim da página, discreto; confirmação digitando o nome do projeto; texto: "Apaga todos os arquivos e a chave de criptografia. Nem os backups poderão ser lidos. Não há volta." |
+| Barra lateral | "Novo" (Nova pasta, Enviar arquivos), árvore de pastas (carregadas ao abrir) e o espaço usado da cota |
+| Barra de cima | migalhas, busca, painel de detalhes, modos cartões / tabela / dois painéis |
+| Seleção | múltipla (Ctrl/Shift); Recortar + Colar move, Renomear, Apagar (com confirmação) em lote |
+| Enviar | menu, botão ou arrastar para a pasta: vai pelo tus (`useUploads`), não pela árvore; a lista de envios fica acima, com Pausar/Continuar/Cancelar |
+| Ícones | pelo tipo (extensão), desenhados com `@mdi/js`; nada é carregado de CDN |
+| Sessão | "Voltar ao <IDE>" quando a pessoa tem sessão pronta no projeto; senão "Abrir num IDE" |
+| Aviso de retenção | a 7 dias ou menos: "Este projeto será apagado em N dias por falta de uso. Abrir uma sessão nele renova o prazo." |
+| Projeto em uso | faixa "Bruno está com uma sessão neste projeto até 16h…"; os menus perdem mover, renomear e apagar; enviar e criar pasta continuam |
+| Encerrar projeto | no fim da página, discreto; confirmação digitando o nome do projeto |
+| Celular | abaixo de 768 px o SVAR esconde a árvore atrás de um botão |
 
-**Estados:** carregando (esqueleto da tabela), pasta vazia ("Pasta vazia. Solte arquivos aqui."),
-sem projetos ("Você ainda não participa de nenhum projeto. Peça ao admin para incluir você em um.").
+**Estados:** pasta vazia ("Pasta vazia"), sem projetos ("Você ainda não participa de nenhum projeto. Peça ao admin para incluir você em um.").
 
 **Erros tratados:** `project_in_use`, `quota_exceeded` ("Não cabe: faltam 2,1 GB no projeto."),
 `invalid_path` ("Nomes não podem ter / nem começar com ponto.").
 
 **Eventos:** `upload.completed`, `project.locked`, `project.unlocked`, `project.closed`.
 
-**Não existe aqui:** abrir, pré-visualizar ou baixar arquivo. Texto lateral fixo: "Para ver o
+**Não existe aqui:** abrir, pré-visualizar, copiar ou baixar arquivo, nem criar arquivo vazio: os
+menus não oferecem e o adaptador recusa as ações. Texto fixo: "Para ver o
 conteúdo de um arquivo, abra o projeto numa sessão de IDE."
 
 ---

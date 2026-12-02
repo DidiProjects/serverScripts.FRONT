@@ -15,8 +15,8 @@ export interface UploadRow {
 let nextId = 0
 
 /** The uploads of this screen: start (resuming a previous one of the same file when there is),
- * pause, continue and cancel. `onDone` runs when one is sent and checked. */
-export function useUploads(slug: string, onDone: () => void, make: MakeUpload = makeTusUpload) {
+ * pause, continue and cancel. `onDone` runs with the upload's folder when one is sent and checked. */
+export function useUploads(slug: string, onDone: (folder: string) => void, make: MakeUpload = makeTusUpload) {
   const shell = useShell()
   const [rows, setRows] = useState<UploadRow[]>([])
   const uploads = useRef(new Map<string, TusUpload>())
@@ -43,7 +43,7 @@ export function useUploads(slug: string, onDone: () => void, make: MakeUpload = 
             },
             onSuccess: () => {
               update(id, { sent: file.size, status: 'done' })
-              onDone()
+              onDone(folder)
             },
             onError: (error) => update(id, { status: 'error', error: uploadErrorText(error) }),
           }),
