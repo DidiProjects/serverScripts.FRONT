@@ -130,9 +130,18 @@ function IdeCard({ ide }: { ide: IdeOption }) {
         <Chip size="small" color="secondary" variant="outlined" label="Em breve" sx={{ position: 'absolute', top: 12, right: 12 }} />
       )}
       <CardContent sx={{ display: 'grid', gap: 1.5, flex: 1, alignContent: 'start' }}>
-        {/* A fixed height keeps the names in line across cards; the light panel keeps the logos'
-            dark lettering (RStudio, Jupyter) readable in the dark theme. */}
-        <Box sx={{ height: 136, borderRadius: '12px', bgcolor: '#f4f6fb', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
+        {/* A fixed height keeps the names in line across cards. */}
+        <Box
+          sx={{
+            height: 136,
+            borderRadius: '12px',
+            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.12)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            p: 2,
+          }}
+        >
           <Box
             component="img"
             src={PICTURES[ide.id]}
