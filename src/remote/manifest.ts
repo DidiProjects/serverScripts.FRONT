@@ -35,6 +35,8 @@ export const manifest = {
     { label: 'Nova sessão de Terminal', path: 'sessoes/nova?ide=terminal', keywords: 'terminal bash shell linha de comando' },
     { label: 'Enviar arquivos', path: 'arquivos', keywords: 'upload base dados' },
   ],
+  // The explorer takes the whole content area, like Drive (trem.FRONT: RemoteManifest.fullBleed).
+  fullBleed: ['arquivos'],
 } as const
 
 export default manifest
