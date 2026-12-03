@@ -129,13 +129,15 @@ function IdeCard({ ide }: { ide: IdeOption }) {
       {!ide.available && (
         <Chip size="small" color="secondary" variant="outlined" label="Em breve" sx={{ position: 'absolute', top: 12, right: 12 }} />
       )}
-      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flex: 1 }}>
-        <Box sx={{ flex: 1, minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', py: 1 }}>
+      <CardContent sx={{ display: 'grid', gap: 1.5, flex: 1, alignContent: 'start' }}>
+        {/* A fixed height keeps the names in line across cards; the light panel keeps the logos'
+            dark lettering (RStudio, Jupyter) readable in the dark theme. */}
+        <Box sx={{ height: 136, borderRadius: '12px', bgcolor: '#f4f6fb', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
           <Box
             component="img"
             src={PICTURES[ide.id]}
             alt=""
-            sx={{ width: '100%', height: '100%', maxHeight: 140, objectFit: 'contain', opacity: ide.available ? 1 : 0.5 }}
+            sx={{ width: '100%', height: '100%', objectFit: 'contain', opacity: ide.available ? 1 : 0.5 }}
           />
         </Box>
         <Typography variant="h3" component="h3" sx={{ fontSize: 19, fontWeight: 800 }}>
