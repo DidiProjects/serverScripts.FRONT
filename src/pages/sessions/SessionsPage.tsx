@@ -17,6 +17,10 @@ import { type IdeOption, sessionsApi } from '@/services/sessions'
 import { SessionActions } from './SessionActions'
 import { SessionCard } from './SessionCard'
 import { SessionTabs } from './SessionTabs'
+import jupyter from '@/assets/img/jupyter.png?inline'
+import rstudio from '@/assets/img/rstudio.png?inline'
+import terminal from '@/assets/img/terminal.png?inline'
+import vscode from '@/assets/img/vscode.png?inline'
 
 const LIVE_TYPES = [
   'session.preparing',
@@ -40,13 +44,9 @@ const OFFERS: Record<IdeOption['id'], string> = {
   terminal: 'Só a linha de comando, para scripts longos: fechar a aba não para o que está rodando.',
 }
 
-/** The IDE's mark on its card: two letters on its own colour. */
-const MARKS: Record<IdeOption['id'], { text: string; bg: string; fg: string }> = {
-  jupyter: { text: 'Jp', bg: '#fff1e0', fg: '#b45309' },
-  rstudio: { text: 'R', bg: '#e6f0ff', fg: '#2c4bd8' },
-  vscode: { text: 'VS', bg: '#e2f3ff', fg: '#0b6fb0' },
-  terminal: { text: '>_', bg: '#141a4a', fg: '#6ef0b8' },
-}
+/** The IDE's picture on its card. Inlined: a remote's asset URL would resolve against the shell's
+ * origin. */
+const PICTURES: Record<IdeOption['id'], string> = { jupyter, rstudio, vscode, terminal }
 
 /** Sessões › Iniciar (docs/TELAS.md section 3): the open sessions, then one card per IDE. */
 export default function SessionsPage() {
@@ -120,34 +120,23 @@ export default function SessionsPage() {
 }
 
 function IdeCard({ ide }: { ide: IdeOption }) {
-  const mark = MARKS[ide.id]
   return (
     <Card
       variant="outlined"
       aria-label={ide.name}
-      sx={{ display: 'flex', flexDirection: 'column', borderStyle: ide.available ? 'solid' : 'dashed' }}
+      sx={{ display: 'flex', flexDirection: 'column', borderStyle: ide.available ? 'solid' : 'dashed', position: 'relative' }}
     >
-      <CardContent sx={{ display: 'grid', gap: 1.5, flex: 1, alignContent: 'start' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      {!ide.available && (
+        <Chip size="small" color="secondary" variant="outlined" label="Em breve" sx={{ position: 'absolute', top: 12, right: 12 }} />
+      )}
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flex: 1 }}>
+        <Box sx={{ flex: 1, minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', py: 1 }}>
           <Box
-            aria-hidden="true"
-            sx={{
-              width: 52,
-              height: 52,
-              borderRadius: '14px',
-              bgcolor: mark.bg,
-              color: mark.fg,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: 18,
-              fontFamily: ide.id === 'terminal' ? 'monospace' : undefined,
-            }}
-          >
-            {mark.text}
-          </Box>
-          {!ide.available && <Chip size="small" color="secondary" variant="outlined" label="Em breve" />}
+            component="img"
+            src={PICTURES[ide.id]}
+            alt=""
+            sx={{ width: '100%', height: '100%', maxHeight: 140, objectFit: 'contain', opacity: ide.available ? 1 : 0.5 }}
+          />
         </Box>
         <Typography variant="h3" component="h3" sx={{ fontSize: 19, fontWeight: 800 }}>
           {ide.name}
