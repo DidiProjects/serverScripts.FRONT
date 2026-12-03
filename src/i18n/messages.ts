@@ -4,6 +4,9 @@
 export const errors: Record<string, string> = {
   not_found: 'Não encontrado, ou você não é membro deste projeto.',
   forbidden: 'Você não tem permissão para isso.',
+  project_limit: 'Você chegou ao máximo de projetos. Saia de um ou encerre um para criar ou entrar em outro.',
+  invitation_invalid: 'Este convite não vale mais: já foi usado, foi cancelado ou venceu. Peça um novo a quem convidou.',
+  invitation_other_email: 'Este convite foi enviado para outro e-mail. Entre com a conta desse e-mail.',
   unauthorized: 'Sua sessão expirou. Entre de novo.',
   project_locked: 'Outra sessão está aberta ou marcada neste projeto nesse período.',
   project_in_use: 'Outra pessoa está usando o projeto agora. Tente quando a sessão dela terminar.',

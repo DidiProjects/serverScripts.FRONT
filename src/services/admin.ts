@@ -81,6 +81,8 @@ export const adminApi = (api: Api) => ({
     api.put<AdminProject>(`/v1/admin/projects/${encodeURIComponent(slug)}`, changes),
   closeProject: (slug: string) =>
     api.del<{ slug: string; state: string }>(`/v1/admin/projects/${encodeURIComponent(slug)}`, { confirm: slug }),
+  removeMember: (slug: string, username: string) =>
+    api.del(`/v1/admin/projects/${encodeURIComponent(slug)}/members/${encodeURIComponent(username)}`),
   clients: () => api.get<Client[]>('/v1/admin/clients'),
   registerClient: (body: ClientCreate) => api.post<Client & { callback_secret: string }>('/v1/admin/clients', body),
   changeClient: (id: string, changes: Partial<ClientCreate> & { state?: 'active' | 'suspended' }) =>
@@ -102,6 +104,8 @@ export interface AdminProject {
   name: string
   kind: string
   members: number
+  /** Who is in it (never what they hold). */
+  people: { username: string; display_name: string | null }[]
   used_bytes: number
   quota_bytes: number
   project_class: string
@@ -149,6 +153,7 @@ export interface Settings {
   'prep.limits': { cpus: number; minutes: number }
   'estimate.notify_earlier_minutes': number
   'project.default_quota_bytes': number
+  'project.max_per_person': number
   'retention.days': number
   'retention.warn_days': number
   'egress.alert_bytes_per_day': number

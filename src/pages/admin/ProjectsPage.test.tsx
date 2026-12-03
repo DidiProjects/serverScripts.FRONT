@@ -11,7 +11,11 @@ const PROJECT = {
   slug: 'painel',
   name: 'Painel',
   kind: 'team',
-  members: 3,
+  members: 2,
+  people: [
+    { username: 'ana', display_name: 'Ana' },
+    { username: 'bia', display_name: null },
+  ],
   used_bytes: GIB,
   quota_bytes: 20 * GIB,
   project_class: 'normal',
@@ -91,4 +95,22 @@ test('closing needs the identifier typed', async () => {
   await userEvent.type(within(table).getByLabelText('Digite painel para confirmar'), 'painel')
   await userEvent.click(confirm)
   await vi.waitFor(() => expect(calls.find((c) => c.method === 'DELETE')?.body).toEqual({ confirm: 'painel' }))
+})
+
+test('who is in each project; removing someone asks first and says why it was refused', async () => {
+  let inSession = true
+  const calls = api().on('DELETE', '/v1/admin/projects/painel/members/bia', () =>
+    inSession ? { status: 409, body: { code: 'project_in_use', status: 409 } } : { status: 204 },
+  ).calls
+  mount()
+  const row = (await screen.findByText('Painel')).closest('tr') as HTMLElement
+  expect(row).toHaveTextContent('Ana')
+  expect(row).toHaveTextContent('bia')
+  await userEvent.click(within(row).getByRole('button', { name: 'Remover bia de painel' }))
+  expect(screen.getByText('Remover bia de painel? A pessoa deixa de ver os arquivos e de abrir sessões no projeto.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Remover' }))
+  expect(await screen.findByText(/Essa pessoa tem sessão aberta/)).toBeInTheDocument()
+  inSession = false
+  await userEvent.click(screen.getByRole('button', { name: 'Remover' }))
+  await vi.waitFor(() => expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(2))
 })
