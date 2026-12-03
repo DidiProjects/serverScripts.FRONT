@@ -58,21 +58,27 @@ function mount(path = '/arquivos') {
 
 beforeEach(() => localStorage.clear())
 
-test('the folder in the file manager: folders first, sizes, and the drive against the quota', async () => {
+test('the explorer: the projects on the rail, folders first, the space against the quota', async () => {
   api()
   mount()
-  const region = await screen.findByRole('region', { name: 'Arquivos do projeto' })
-  const file = await within(region).findByText('vendas_2025.csv')
-  const folder = within(region).getAllByText('dados').at(-1)!
-  expect(folder.compareDocumentPosition(file) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect(region).toHaveTextContent('1.0 GB de 20.0 GB usados')
+  const table = await screen.findByRole('table', { name: 'Itens da pasta' })
+  const [, first, second] = await within(table).findAllByRole('row')
+  expect(first).toHaveTextContent('dados')
+  expect(second).toHaveTextContent('vendas_2025.csv')
+  expect(second).toHaveTextContent('412 MB')
+  const nav = screen.getByRole('navigation', { name: 'Projetos' })
+  expect(within(nav).getByRole('button', { name: 'Painel de vendas' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByLabelText('Espaço do projeto')).toHaveTextContent('1,0 GB de 20,0 GB usados')
 })
 
-test('the chosen project is remembered for the next visit', async () => {
+test('a folder opened goes in the URL, so the browser can go back; the project is remembered', async () => {
   const calls = api().calls
   mount()
-  await userEvent.click(await screen.findByRole('combobox', { name: 'Projeto' }))
-  await userEvent.click(await screen.findByRole('option', { name: 'Tese' }))
+  const table = await screen.findByRole('table', { name: 'Itens da pasta' })
+  await userEvent.dblClick(await within(table).findByText('dados'))
+  expect(await screen.findByText('Pasta vazia')).toBeInTheDocument()
+  expect(calls.at(-1)?.path).toBe('/v1/projects/painel/files?path=dados')
+  await userEvent.click(within(screen.getByRole('navigation', { name: 'Projetos' })).getByRole('button', { name: 'Tese' }))
   await vi.waitFor(() => expect(calls.some((c) => c.path.startsWith('/v1/projects/tese/files'))).toBe(true))
   expect(localStorage.getItem('scripts.lastProject')).toBe('tese')
 })
@@ -87,6 +93,7 @@ test('the page never offers to open, preview or download a file', async () => {
   api()
   mount()
   await screen.findByText('vendas_2025.csv')
-  expect(screen.queryByText(/baixar|download|pré-visualizar|visualizar/i)).toBeNull()
-  expect(screen.getByText('Para ver o conteúdo de um arquivo, abra o projeto numa sessão de IDE.')).toBeInTheDocument()
+  expect(screen.queryByText(/baixar|download|pré-visualizar|visualizar|copiar/i)).toBeNull()
+  await userEvent.dblClick(screen.getByText('vendas_2025.csv'))
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
