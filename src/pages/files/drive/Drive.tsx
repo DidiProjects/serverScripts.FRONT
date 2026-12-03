@@ -361,7 +361,9 @@ export function Drive({
 
   return (
     <Box
-      sx={{ display: 'flex', height: '100%', minHeight: 'calc(100dvh - 140px)', bgcolor: 'background.default', position: 'relative' }}
+      // flex: 1 fills a full-bleed page (the shell's main is a flex column of the viewport's
+      // height); the min height keeps it usable under a shell that does not know full bleed.
+      sx={{ display: 'flex', flex: 1, minHeight: 'min(560px, calc(100dvh - 160px))', bgcolor: 'background.default', position: 'relative' }}
       onKeyDown={onKey}
     >
       <input
