@@ -545,8 +545,17 @@ export function Drive({
             </IconButton>
           </Tooltip>
         </Box>
-        {bulk && (
-          <Box sx={{ px: { xs: 1, sm: 2 }, py: 0.75, borderBottom: 1, borderColor: 'divider' }}>
+        {/* Always this height: appearing only with a selection, the bar pushed every item down
+            (a click jumped the row under the pointer). Without a selection it shows the count. */}
+        <Box sx={{ px: { xs: 1, sm: 2 }, height: 48, flexShrink: 0, display: 'flex', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
+          {!bulk && (
+            <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>
+              {listing.result.state === 'ready'
+                ? `${entries.length} ${entries.length === 1 ? 'item' : 'itens'}${query ? ` com "${query}"` : ''}`
+                : ''}
+            </Typography>
+          )}
+          {bulk && (
             <Box role="toolbar" aria-label="Itens selecionados" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, bgcolor: 'action.hover', borderRadius: '999px', px: 1, py: 0.25 }}>
               <Tooltip title="Limpar seleção">
                 <IconButton size="small" aria-label="Limpar seleção" onClick={() => setSelection(EMPTY)}>
@@ -578,8 +587,8 @@ export function Drive({
                 </>
               )}
             </Box>
-          </Box>
-        )}
+          )}
+        </Box>
 
         <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>
           <Box
