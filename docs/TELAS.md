@@ -32,7 +32,17 @@ cores do portal; INFRA `docs/plano/UX-SERVIDOR.md`), ligado à API por `src/page
 | Encerrar projeto | no fim da página, discreto; confirmação digitando o nome do projeto |
 | Celular | abaixo de 768 px o SVAR esconde a árvore atrás de um botão |
 
-**Estados:** pasta vazia ("Pasta vazia"), sem projetos ("Você ainda não participa de nenhum projeto. Peça ao admin para incluir você em um.").
+**Estados:** pasta vazia ("Pasta vazia"), sem projetos ("Você ainda não tem projetos" e o botão
+"Criar projeto").
+
+**Projetos (decisão de 2026-12-03):** quem tem acesso ao Servidor cria projetos ("+" ao lado de
+"Projetos" no painel lateral, ou o botão do estado vazio), até o limite que o admin define. O
+botão "Compartilhar", ao lado de "Abrir num IDE", abre o diálogo do projeto: quem está nele,
+convites pendentes (com "Cancelar convite"), convidar por e-mail (o link aparece uma vez, com
+"Copiar link") e "Sair do projeto" (o último membro não sai: encerra). O convite chega por e-mail
+como `/scripts/convite#<token>`: a página mostra quem convidou e para qual projeto, e "Aceitar e
+entrar" leva aos arquivos dele. O token fica depois do `#`, nunca vai a um servidor, e some da
+barra de endereço assim que a página o lê.
 
 **Erros tratados:** `project_in_use`, `quota_exceeded` ("Não cabe: faltam 2,1 GB no projeto."),
 `invalid_path` ("Nomes não podem ter / nem começar com ponto.").
@@ -145,7 +155,8 @@ registrado). Atualiza ao vivo (`admin.queue_changed`).
 
 ### 6. Prioridades e limites — `/scripts/admin/limites`
 Classes com quanto cada uma pode ocupar; limites de sessão (núcleos, duração, simultâneas,
-horas semanais, antecedência); inatividade (aviso e fim); folga sempre livre; janela da IA
+horas semanais, antecedência); projetos (quantos por pessoa, espaço de um projeto novo, dias sem
+uso até apagar e aviso antes); inatividade (aviso e fim); folga sempre livre; janela da IA
 (liga/desliga, horário); projetos com classe alta e data de volta.
 
 ### 7. Reservas — `/scripts/admin/reservas`
@@ -164,11 +175,12 @@ andamento: Cancelar. A IA não aparece em nenhuma tela das pessoas; `/scripts/ad
 para cá.
 
 ### 10. Projetos e retenção — `/scripts/admin/projetos`
-Projetos com tipo, membros (quantidade), espaço, cota (editável), último uso, dias até o
-encerramento, classe, internet. Ações: estender 30 dias, mudar cota, ligar ou desligar a internet
-do projeto (confirmação que diz que, com internet, qualquer membro pode enviar dados do projeto
-para fora; vale a partir da próxima sessão; auditado), encerrar (mesma confirmação forte da
-pessoa).
+Projetos com tipo, membros (cada pessoa, com "Remover do projeto"), espaço, cota (editável),
+último uso, dias até o encerramento, classe, internet. Ações: estender 30 dias, mudar cota, ligar
+ou desligar a internet do projeto (confirmação que diz que, com internet, qualquer membro pode
+enviar dados do projeto para fora; vale a partir da próxima sessão; auditado), remover um membro
+(confirmação; recusado para o último membro e para quem tem sessão no projeto), encerrar (mesma
+confirmação forte da pessoa). O admin não cria projetos nem convida: isso é das pessoas.
 
 ### 11. Software e internet — `/scripts/admin/software`
 Versões das imagens de cada IDE; listas padrão de pacotes por IDE (editáveis); projetos com
