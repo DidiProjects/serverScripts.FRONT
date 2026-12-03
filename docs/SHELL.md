@@ -81,6 +81,9 @@ export const manifest = {
     { label: 'Nova sessão de IDE', path: 'sessoes/nova', keywords: 'rstudio jupyter vscode ide' },
     { label: 'Enviar arquivos', path: 'arquivos', keywords: 'upload base dados' },
   ],
+  /** Páginas que ocupam a área de conteúdo inteira, sem a largura máxima e a margem do shell
+   * (opcional no contrato 1; um shell que não conhece o campo só o ignora). */
+  fullBleed: ['arquivos'],
 }
 ```
 
