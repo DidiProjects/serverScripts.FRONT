@@ -56,3 +56,7 @@ export function matching(entries: Entry[], query: string): Entry[] {
 export function canMove(paths: string[], to: string): boolean {
   return paths.every((p) => parentOf(p) !== to && to !== p && !to.startsWith(`${p}/`))
 }
+
+/** Password managers (1Password, Bitwarden, LastPass) offer themselves in any text field; on a folder
+ * name their overlay covered the field and, in production, kept the dialog from being used. */
+export const NO_PASSWORD_MANAGER = { 'data-1p-ignore': 'true', 'data-bwignore': 'true', 'data-lpignore': 'true' }
