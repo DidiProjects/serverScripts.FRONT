@@ -25,6 +25,8 @@ export interface ProjectDetail {
   last_used_at: string
   expires_at: string
   class: string
+  /** Its sessions reach the internet (through the egress proxy, each connection logged). */
+  internet?: boolean
   lock: { session_id: string; username: string; by: string; state: string; until: string } | null
 }
 
