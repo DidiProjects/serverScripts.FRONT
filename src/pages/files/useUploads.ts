@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useShell } from '@/remote/shell'
 import { makeTusUpload, type MakeUpload, type TusUpload, uploadErrorText, uploadOptions } from '@/services/uploads'
 
@@ -20,6 +20,16 @@ export function useUploads(slug: string, onDone: (folder: string) => void, make:
   const shell = useShell()
   const [rows, setRows] = useState<UploadRow[]>([])
   const uploads = useRef(new Map<string, TusUpload>())
+
+  // Leaving the page stops what is being sent, silently (production, 2026-12-03: the file never
+  // arrived and nothing said so). The browser asks first, as Drive does.
+  const sending = rows.some((row) => row.status === 'sending')
+  useEffect(() => {
+    if (!sending) return
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [sending])
 
   const update = useCallback((id: string, changes: Partial<UploadRow>) => {
     setRows((current) => current.map((row) => (row.id === id ? { ...row, ...changes } : row)))

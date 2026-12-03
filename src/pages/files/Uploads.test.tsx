@@ -157,3 +157,17 @@ test('a final refusal is not tried again; the network and the server failing are
   expect(shouldRetry(refused(503))).toBe(true)
   expect(shouldRetry(new Error('network down'))).toBe(true)
 })
+
+test('leaving the page while sending asks first; nothing is asked once it is sent', async () => {
+  mount()
+  await choose(new File(['x'], 'a.csv'))
+  const [upload] = FakeUpload.made
+  const leave = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  expect(leave()).toBe(true)
+  act(() => upload.options.onSuccess?.({ lastResponse: null as never }))
+  expect(leave()).toBe(false)
+})
