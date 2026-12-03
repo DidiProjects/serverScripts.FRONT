@@ -83,10 +83,25 @@ test('a folder opened goes in the URL, so the browser can go back; the project i
   expect(localStorage.getItem('scripts.lastProject')).toBe('tese')
 })
 
-test('no project, and nothing that opens or downloads a file anywhere', async () => {
-  fakeApi().on('GET', '/v1/me', () => ({ body: { ...ME, projects: [] } }))
+test('without projects, the page offers to create one', async () => {
+  const projects: { slug: string; name: string; kind: string; members: number }[] = []
+  const calls = fakeApi()
+    .on('GET', '/v1/me', () => ({ body: { ...ME, projects } }))
+    .on('POST', '/v1/projects', (call) => {
+      projects.push({ slug: 'tese', name: (call.body as { name: string }).name, kind: 'individual', members: 1 })
+      return { status: 201, body: { slug: 'tese', name: 'Tese' } }
+    })
+    .on('GET', '/v1/projects/tese', () => ({ body: { ...PROJECT, slug: 'tese', name: 'Tese' } }))
+    .on('GET', '/v1/projects/tese/files', () => ({ body: { path: '', items: [] } }))
+    .on('GET', '/v1/sessions', () => ({ body: { items: [] } })).calls
   mount()
-  expect(await screen.findByText(/Você ainda não participa de nenhum projeto/)).toBeInTheDocument()
+  expect(await screen.findByText('Você ainda não tem projetos')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Criar projeto' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Novo projeto' })
+  await userEvent.type(within(dialog).getByLabelText('Nome do projeto'), 'Tese')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Criar' }))
+  expect(await screen.findByText('Pasta vazia')).toBeInTheDocument()
+  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ name: 'Tese' })
 })
 
 test('the page never offers to open, preview or download a file', async () => {

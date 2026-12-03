@@ -13,6 +13,8 @@ export interface Limits {
   duration_default: string
   concurrent_sessions: number
   weekly_scheduled_hours: number
+  /** Projects a person may be in (admin setting project.max_per_person). */
+  projects: number
 }
 
 export interface Availability {

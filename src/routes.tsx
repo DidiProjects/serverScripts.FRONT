@@ -13,6 +13,7 @@ import FilesPage from '@/pages/files/FilesPage'
 import HistoryPage from '@/pages/sessions/HistoryPage'
 import NewSessionPage from '@/pages/sessions/NewSessionPage'
 import SessionsPage from '@/pages/sessions/SessionsPage'
+import InvitePage from '@/pages/invite/InvitePage'
 
 /** The product's routes, relative to where the shell mounts it (/scripts/*). */
 export default function ScriptsRoutes() {
@@ -23,6 +24,7 @@ export default function ScriptsRoutes() {
       <Route path="sessoes" element={<SessionsPage />} />
       <Route path="sessoes/historico" element={<HistoryPage />} />
       <Route path="sessoes/nova" element={<NewSessionPage />} />
+      <Route path="convite" element={<InvitePage />} />
       <Route path="admin/servidor" element={<AdminGate><ServerPage /></AdminGate>} />
       <Route path="admin/fila" element={<AdminGate><QueuePage /></AdminGate>} />
       <Route path="admin/limites" element={<AdminGate><LimitsPage /></AdminGate>} />

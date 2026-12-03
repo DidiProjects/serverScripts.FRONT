@@ -1,10 +1,15 @@
+import CreateNewFolderOutlined from '@mui/icons-material/CreateNewFolderOutlined'
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Skeleton from '@mui/material/Skeleton'
 import Typography from '@mui/material/Typography'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useLoad } from '@/hooks/useLoad'
 import { useApi } from '@/services/api'
 import { type ProjectSummary, projectsApi } from '@/services/projects'
+import { NewProjectDialog } from './ProjectDialogs'
 import { ProjectFiles } from './ProjectFiles'
 
 const LAST_PROJECT = 'scripts.lastProject'
@@ -39,15 +44,34 @@ export default function FilesPage() {
   const api = useApi()
   const [params, setParams] = useSearchParams()
   const { result, reload } = useLoad(() => projectsApi(api).me())
+  const [creating, setCreating] = useState(false)
 
   if (result.state === 'loading') return <Skeleton variant="rounded" height={48} sx={{ m: 3 }} />
   if (result.state === 'error') return <Alert severity="error" sx={{ m: 3 }}>{result.error.message}</Alert>
   const { projects } = result.data
+  const newProject = creating && (
+    <NewProjectDialog
+      onClose={() => setCreating(false)}
+      onCreated={(created) => {
+        setCreating(false)
+        remember(created)
+        setParams({ projeto: created })
+        reload()
+      }}
+    />
+  )
   if (projects.length === 0) {
     return (
-      <Typography sx={{ p: 3 }} color="text.secondary">
-        Você ainda não participa de nenhum projeto. Peça ao admin para incluir você em um.
-      </Typography>
+      <Box sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', gap: 2, py: 10, px: 2 }}>
+        <Typography variant="h6">Você ainda não tem projetos</Typography>
+        <Typography color="text.secondary">
+          Crie um para guardar arquivos e abrir sessões, ou aceite um convite para entrar no projeto de outra pessoa.
+        </Typography>
+        <Button variant="contained" startIcon={<CreateNewFolderOutlined />} onClick={() => setCreating(true)}>
+          Criar projeto
+        </Button>
+        {newProject}
+      </Box>
     )
   }
 
@@ -62,17 +86,21 @@ export default function FilesPage() {
   }
 
   return (
-    <ProjectFiles
-      key={slug}
-      projects={projects}
-      slug={slug}
-      path={path}
-      onPath={(folder) => go(slug, folder)}
-      onProject={(project) => go(project, '')}
-      onClosed={() => {
-        setParams({})
-        reload()
-      }}
-    />
+    <>
+      <ProjectFiles
+        key={slug}
+        projects={projects}
+        slug={slug}
+        path={path}
+        onPath={(folder) => go(slug, folder)}
+        onProject={(project) => go(project, '')}
+        onClosed={() => {
+          setParams({})
+          reload()
+        }}
+        onNewProject={() => setCreating(true)}
+      />
+      {newProject}
+    </>
   )
 }

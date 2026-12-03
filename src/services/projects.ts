@@ -30,6 +30,22 @@ export interface ProjectDetail {
   lock: { session_id: string; username: string; by: string; state: string; until: string } | null
 }
 
+/** A pending invitation; the link only comes once, in the answer that creates it. */
+export interface Invitation {
+  id: string
+  email: string
+  invited_by: string | null
+  created_at: string
+  expires_at: string
+}
+
+export interface InvitationPreview {
+  project: string
+  invited_by: string | null
+  members: number
+  expires_at: string
+}
+
 export interface FileItem {
   name: string
   type: 'file' | 'dir'
@@ -47,8 +63,18 @@ export interface FileListing {
  * at the project's top (serverScripts.INFRA). Not the person's work, so the portal never lists it. */
 export const IDE_FOLDER = '.ide'
 
+const at = (slug: string) => `/v1/projects/${encodeURIComponent(slug)}`
+
 export const projectsApi = (api: Api) => ({
   me: () => api.get<Me>('/v1/me'),
+  create: (name: string) => api.post<{ slug: string; name: string }>('/v1/projects', { name }),
+  invitations: (slug: string) => api.get<Invitation[]>(`${at(slug)}/invitations`),
+  invite: (slug: string, email: string) => api.post<Invitation & { link: string }>(`${at(slug)}/invitations`, { email }),
+  revoke: (slug: string, id: string) => api.del(`${at(slug)}/invitations/${encodeURIComponent(id)}`),
+  leave: (slug: string) => api.post(`${at(slug)}/leave`),
+  // The token goes in the body: in a path or query it would reach the API's access log.
+  previewInvitation: (token: string) => api.post<InvitationPreview>('/v1/invitations/preview', { token }),
+  acceptInvitation: (token: string) => api.post<{ slug: string; name: string }>('/v1/invitations/accept', { token }),
   project: (slug: string) => api.get<ProjectDetail>(`/v1/projects/${encodeURIComponent(slug)}`),
   files: (slug: string, path: string) =>
     api

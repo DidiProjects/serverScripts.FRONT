@@ -1,6 +1,7 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import PersonAddAlt from '@mui/icons-material/PersonAddAlt'
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router'
 import { useLoad } from '@/hooks/useLoad'
@@ -10,6 +11,7 @@ import { type ProjectDetail, type ProjectSummary, projectsApi } from '@/services
 import { IDE_NAMES, sessionsApi } from '@/services/sessions'
 import { CloseProject } from './CloseProject'
 import { Drive } from './drive/Drive'
+import { ShareDialog } from './ProjectDialogs'
 
 const DAY = 24 * 60 * 60 * 1000
 const WARN_DAYS = 7
@@ -83,6 +85,7 @@ export function ProjectFiles({
   onPath,
   onProject,
   onClosed,
+  onNewProject,
   now,
 }: {
   projects: ProjectSummary[]
@@ -90,7 +93,9 @@ export function ProjectFiles({
   path: string
   onPath: (path: string) => void
   onProject: (slug: string) => void
+  /** The project is gone for this person: closed, or they left it. */
   onClosed: () => void
+  onNewProject?: () => void
   now?: number
 }) {
   const api = useApi()
@@ -100,34 +105,65 @@ export function ProjectFiles({
   const detail = useLoad(() => projectsApi(api).project(slug), [slug])
   const project = detail.result.state === 'ready' ? detail.result.data : null
   const mine = !project?.lock || project.lock.username === shell.user.username
+  const [sharing, setSharing] = useState(false)
 
   if (detail.result.state === 'error') return <Alert severity="error">{detail.result.error.message}</Alert>
 
   return (
-    <Drive
-      projects={projects}
-      slug={slug}
-      project={project}
-      path={path}
-      onPath={onPath}
-      onProject={onProject}
-      onProjectChanged={detail.reload}
-      sessionButton={<SessionButton slug={slug} />}
-      bands={
-        project && (
-          <>
-            <LockBand project={project} mine={mine} />
-            <RetentionBand project={project} now={now ?? openedAt} />
-          </>
-        )
-      }
-      footer={
-        project && (
-          <Box sx={{ px: 2, py: 1, borderTop: 1, borderColor: 'divider' }}>
-            <CloseProject project={project} onClosed={onClosed} />
+    <>
+      <Drive
+        projects={projects}
+        slug={slug}
+        project={project}
+        path={path}
+        onPath={onPath}
+        onProject={onProject}
+        onProjectChanged={detail.reload}
+        onNewProject={onNewProject}
+        sessionButton={
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button
+              variant="outlined"
+              startIcon={<PersonAddAlt />}
+              disabled={!project}
+              onClick={() => setSharing(true)}
+              sx={{ borderRadius: '999px', whiteSpace: 'nowrap' }}
+            >
+              Compartilhar
+            </Button>
+            <SessionButton slug={slug} />
           </Box>
-        )
-      }
-    />
+        }
+        bands={
+          project && (
+            <>
+              <LockBand project={project} mine={mine} />
+              <RetentionBand project={project} now={now ?? openedAt} />
+            </>
+          )
+        }
+        footer={
+          project && (
+            <Box sx={{ px: 2, py: 1, borderTop: 1, borderColor: 'divider' }}>
+              <CloseProject project={project} onClosed={onClosed} />
+            </Box>
+          )
+        }
+      />
+      {sharing && project && (
+        <ShareDialog
+          project={project}
+          onChanged={() => {
+            setSharing(false)
+            detail.reload()
+          }}
+          onLeft={() => {
+            setSharing(false)
+            onClosed()
+          }}
+          onClose={() => setSharing(false)}
+        />
+      )}
+    </>
   )
 }

@@ -92,6 +92,7 @@ export function Drive({
   onPath,
   onProject,
   onProjectChanged,
+  onNewProject,
   sessionButton,
   bands,
   footer,
@@ -103,6 +104,7 @@ export function Drive({
   onPath: (path: string) => void
   onProject: (slug: string) => void
   onProjectChanged: () => void
+  onNewProject?: () => void
   sessionButton: ReactNode
   bands: ReactNode
   footer: ReactNode
@@ -339,9 +341,18 @@ export function Drive({
         Novo
       </Button>
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-        <Typography variant="overline" color="text.secondary" sx={{ px: 1.5, fontWeight: 700 }}>
-          Projetos
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pl: 1.5 }}>
+          <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
+            Projetos
+          </Typography>
+          {onNewProject && (
+            <Tooltip title="Novo projeto">
+              <IconButton size="small" aria-label="Novo projeto" disabled={navigating} onClick={() => (setRail(false), onNewProject())}>
+                <Add fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
         <Box component="nav" aria-label="Projetos" sx={{ display: 'grid', gap: 0.25 }}>
           {projects.map((p) => {
             const active = p.slug === slug
