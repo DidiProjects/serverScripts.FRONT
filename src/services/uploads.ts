@@ -30,6 +30,7 @@ export function uploadOptions(
     endpoint: `${shell.apiBaseUrl.replace(/\/$/, '')}/v1/projects/${encodeURIComponent(slug)}/uploads`,
     chunkSize: PART_BYTES,
     retryDelays: [0, 1000, 3000, 5000, 10000],
+    onShouldRetry: shouldRetry,
     metadata: { path: destination },
     storeFingerprintForResuming: true,
     removeFingerprintOnSuccess: true,
@@ -43,15 +44,32 @@ export function uploadOptions(
   }
 }
 
+function problemCode(error: DetailedError): string | undefined {
+  try {
+    return (JSON.parse(error.originalResponse?.getBody() ?? '') as { code?: string }).code
+  } catch {
+    return undefined
+  }
+}
+
+// tus retries a 409 by default (an offset out of step, worth asking again), but this API also
+// answers 409 for a name already taken: retried, an upload sat at "0 B" forever (production,
+// 2026-12-03). Only the network, the server's own failures and a busy resource are tried again.
+const FINAL_CODES = new Set(['already_exists', 'quota_exceeded', 'invalid_path', 'not_found', 'forbidden', 'unauthorized'])
+
+export function shouldRetry(error: Error): boolean {
+  if (!(error instanceof DetailedError) || !error.originalResponse) return true
+  const status = error.originalResponse.getStatus()
+  const code = problemCode(error)
+  if (code && FINAL_CODES.has(code)) return false
+  return status >= 500 || status === 409 || status === 423 || status === 429
+}
+
 /** The screen's words for a failed upload, from the API's problem+json when there is one. */
 export function uploadErrorText(error: Error): string {
   if (error instanceof DetailedError && error.originalResponse) {
-    try {
-      const body = JSON.parse(error.originalResponse.getBody()) as { code?: string }
-      if (body.code) return errorText(body.code)
-    } catch {
-      // Not JSON: fall back on the status.
-    }
+    const code = problemCode(error)
+    if (code) return errorText(code)
     if (error.originalResponse.getStatus() === 413) return errorText('quota_exceeded')
   }
   return errorText('network')

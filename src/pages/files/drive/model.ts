@@ -60,3 +60,14 @@ export function canMove(paths: string[], to: string): boolean {
 /** Password managers (1Password, Bitwarden, LastPass) offer themselves in any text field; on a folder
  * name their overlay covered the field and, in production, kept the dialog from being used. */
 export const NO_PASSWORD_MANAGER = { 'data-1p-ignore': 'true', 'data-bwignore': 'true', 'data-lpignore': 'true' }
+
+/** A free name like Drive's "keep both": "a.csv" taken becomes "a (1).csv", then "a (2).csv". */
+export function freeName(name: string, taken: Set<string>): string {
+  if (!taken.has(name)) return name
+  const dot = name.lastIndexOf('.')
+  const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
+  for (let i = 1; ; i++) {
+    const candidate = `${stem} (${i})${ext}`
+    if (!taken.has(candidate)) return candidate
+  }
+}
