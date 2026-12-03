@@ -38,8 +38,11 @@ cores do portal; INFRA `docs/plano/UX-SERVIDOR.md`), ligado à API por `src/page
 **Projetos (decisão de 2026-12-03):** quem tem acesso ao Servidor cria projetos ("+" ao lado de
 "Projetos" no painel lateral, ou o botão do estado vazio), até o limite que o admin define. O
 botão "Compartilhar", ao lado de "Abrir num IDE", abre o diálogo do projeto: quem está nele,
-convites pendentes (com "Cancelar convite"), convidar por e-mail (o link aparece uma vez, com
-"Copiar link") e "Sair do projeto" (o último membro não sai: encerra). O convite chega por e-mail
+convites pendentes (com "Cancelar convite"), convidar por e-mail ou por usuário num campo só (com
+@ é e-mail: o link aparece uma vez, com "Copiar link", e vale 7 dias; sem @ é usuário: sem link,
+vale 2 dias) e "Sair do projeto" (o último membro não sai: encerra). No topo de Arquivos ficam os
+convites abertos para a pessoa (por usuário ou para o e-mail dela), com "Aceitar" e "Recusar"; o
+vencido some. O convite chega por e-mail
 como `/scripts/convite#<token>`: a página mostra quem convidou e para qual projeto, e "Aceitar e
 entrar" leva aos arquivos dele. O token fica depois do `#`, nunca vai a um servidor, e some da
 barra de endereço assim que a página o lê.

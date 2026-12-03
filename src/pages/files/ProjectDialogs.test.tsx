@@ -51,7 +51,7 @@ test('members, pending invitations, and a new one with its link to copy', async 
   expect(within(dialog).getByRole('list', { name: 'Membros' })).toHaveTextContent('Ana (você)')
   expect(await within(dialog).findByText('caio@example.org')).toBeInTheDocument()
 
-  await userEvent.type(within(dialog).getByLabelText('Convidar por e-mail'), 'Duda@Example.org')
+  await userEvent.type(within(dialog).getByLabelText('Convidar por e-mail ou usuário'), 'Duda@Example.org')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Convidar' }))
   expect(await within(dialog).findByText(/Convite enviado para duda@example.org/)).toBeInTheDocument()
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ email: 'Duda@Example.org' })
@@ -70,9 +70,9 @@ test('a refused invitation says why; revoking asks the API', async () => {
     .on('DELETE', '/v1/projects/painel/invitations/i1', () => ({ status: 204 })).calls
   mount()
   const dialog = await screen.findByRole('dialog')
-  await userEvent.type(within(dialog).getByLabelText('Convidar por e-mail'), 'caio@example.org')
+  await userEvent.type(within(dialog).getByLabelText('Convidar por e-mail ou usuário'), 'caio@example.org')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Convidar' }))
-  expect(await within(dialog).findByText(/Já há um convite pendente para esse e-mail/)).toBeInTheDocument()
+  expect(await within(dialog).findByText(/Já há um convite pendente para essa pessoa/)).toBeInTheDocument()
   await userEvent.click(await within(dialog).findByRole('button', { name: 'Cancelar convite de caio@example.org' }))
   await vi.waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true))
 })
@@ -99,4 +99,20 @@ test('the only member cannot leave: closing is the way out', async () => {
   const dialog = await screen.findByRole('dialog')
   expect(within(dialog).getByText('Você é o único membro.')).toBeInTheDocument()
   expect(within(dialog).queryByRole('button', { name: 'Sair do projeto' })).toBeNull()
+})
+
+test('a username gets an invitation answered in the platform, with no link', async () => {
+  const calls = fakeApi()
+    .on('GET', '/v1/projects/painel/invitations', () => ({ body: [] }))
+    .on('POST', '/v1/projects/painel/invitations', () => ({
+      status: 201,
+      body: { ...PENDING, id: 'i3', email: null, username: 'caio', link: null },
+    })).calls
+  mount()
+  const dialog = await screen.findByRole('dialog')
+  await userEvent.type(within(dialog).getByLabelText('Convidar por e-mail ou usuário'), 'caio')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Convidar' }))
+  expect(await within(dialog).findByText(/A pessoa vê o convite ao entrar no Servidor; ele vale por 2 dias/)).toBeInTheDocument()
+  expect(within(dialog).queryByRole('button', { name: 'Copiar link' })).toBeNull()
+  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ username: 'caio' })
 })

@@ -112,3 +112,29 @@ test('the page never offers to open, preview or download a file', async () => {
   await userEvent.dblClick(screen.getByText('vendas_2025.csv'))
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+test('open invitations wait at the top: accepting opens the project, declining removes it', async () => {
+  let invitations = [
+    { id: 'i1', project: 'Tese', invited_by: 'Bia', expires_at: '2026-12-05T10:00:00Z' },
+    { id: 'i2', project: 'Outro', invited_by: null, expires_at: '2026-12-05T10:00:00Z' },
+  ]
+  const calls = api()
+    .on('GET', '/v1/invitations', () => ({ body: invitations }))
+    .on('POST', '/v1/invitations/i2/decline', () => {
+      invitations = invitations.filter((i) => i.id !== 'i2')
+      return { status: 204 }
+    })
+    .on('POST', '/v1/invitations/i1/accept', () => {
+      invitations = []
+      return { body: { slug: 'tese', name: 'Tese' } }
+    }).calls
+  mount()
+  const inbox = await screen.findByRole('region', { name: 'Convites para projetos' })
+  expect(inbox).toHaveTextContent('Bia convidou você para Tese')
+  const second = within(inbox).getByText(/Um membro convidou você para/).closest('[role="alert"]') as HTMLElement
+  await userEvent.click(within(second).getByRole('button', { name: 'Recusar' }))
+  await vi.waitFor(() => expect(screen.queryByText(/Um membro convidou você/)).toBeNull())
+  await userEvent.click(screen.getByRole('button', { name: 'Aceitar' }))
+  await vi.waitFor(() => expect(calls.some((c) => c.path.startsWith('/v1/projects/tese/files'))).toBe(true))
+  expect(screen.queryByRole('region', { name: 'Convites para projetos' })).toBeNull()
+})

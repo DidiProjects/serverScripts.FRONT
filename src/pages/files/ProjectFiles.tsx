@@ -2,7 +2,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import PersonAddAlt from '@mui/icons-material/PersonAddAlt'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link as RouterLink } from 'react-router'
 import { useLoad } from '@/hooks/useLoad'
 import { useShell } from '@/remote/shell'
@@ -86,6 +86,7 @@ export function ProjectFiles({
   onProject,
   onClosed,
   onNewProject,
+  inbox,
   now,
 }: {
   projects: ProjectSummary[]
@@ -96,6 +97,8 @@ export function ProjectFiles({
   /** The project is gone for this person: closed, or they left it. */
   onClosed: () => void
   onNewProject?: () => void
+  /** The person's open invitations, shown above the bands. */
+  inbox?: ReactNode
   now?: number
 }) {
   const api = useApi()
@@ -137,6 +140,7 @@ export function ProjectFiles({
         bands={
           project && (
             <>
+              {inbox}
               <LockBand project={project} mine={mine} />
               <RetentionBand project={project} now={now ?? openedAt} />
             </>

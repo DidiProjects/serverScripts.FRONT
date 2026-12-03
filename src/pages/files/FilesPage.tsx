@@ -9,6 +9,7 @@ import { useSearchParams } from 'react-router'
 import { useLoad } from '@/hooks/useLoad'
 import { useApi } from '@/services/api'
 import { type ProjectSummary, projectsApi } from '@/services/projects'
+import { Invitations } from './Invitations'
 import { NewProjectDialog } from './ProjectDialogs'
 import { ProjectFiles } from './ProjectFiles'
 
@@ -49,28 +50,35 @@ export default function FilesPage() {
   if (result.state === 'loading') return <Skeleton variant="rounded" height={48} sx={{ m: 3 }} />
   if (result.state === 'error') return <Alert severity="error" sx={{ m: 3 }}>{result.error.message}</Alert>
   const { projects } = result.data
+  const open = (project: string) => {
+    remember(project)
+    setParams({ projeto: project })
+    reload()
+  }
+  const inbox = <Invitations onJoined={open} />
   const newProject = creating && (
     <NewProjectDialog
       onClose={() => setCreating(false)}
       onCreated={(created) => {
         setCreating(false)
-        remember(created)
-        setParams({ projeto: created })
-        reload()
+        open(created)
       }}
     />
   )
   if (projects.length === 0) {
     return (
-      <Box sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', gap: 2, py: 10, px: 2 }}>
-        <Typography variant="h6">Você ainda não tem projetos</Typography>
-        <Typography color="text.secondary">
-          Crie um para guardar arquivos e abrir sessões, ou aceite um convite para entrar no projeto de outra pessoa.
-        </Typography>
-        <Button variant="contained" startIcon={<CreateNewFolderOutlined />} onClick={() => setCreating(true)}>
-          Criar projeto
-        </Button>
-        {newProject}
+      <Box>
+        {inbox}
+        <Box sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', gap: 2, py: 10, px: 2 }}>
+          <Typography variant="h6">Você ainda não tem projetos</Typography>
+          <Typography color="text.secondary">
+            Crie um para guardar arquivos e abrir sessões, ou aceite um convite para entrar no projeto de outra pessoa.
+          </Typography>
+          <Button variant="contained" startIcon={<CreateNewFolderOutlined />} onClick={() => setCreating(true)}>
+            Criar projeto
+          </Button>
+          {newProject}
+        </Box>
       </Box>
     )
   }
@@ -99,6 +107,7 @@ export default function FilesPage() {
           reload()
         }}
         onNewProject={() => setCreating(true)}
+        inbox={inbox}
       />
       {newProject}
     </>

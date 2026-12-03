@@ -27,15 +27,16 @@ const message = (failure: unknown) => (failure instanceof ApiError ? failure.mes
 
 /** Why an invitation was refused, from the field code the API gives. */
 const INVITE_REFUSED: Record<string, string> = {
-  invalid: 'Informe um e-mail válido.',
+  invalid: 'Informe um e-mail ou um usuário válido.',
+  unknown: 'Não há conta com esse usuário.',
   member: 'Essa pessoa já está no projeto.',
-  pending: 'Já há um convite pendente para esse e-mail. Cancele-o para enviar outro.',
+  pending: 'Já há um convite pendente para essa pessoa. Cancele-o para enviar outro.',
   too_many: 'O projeto já tem 20 convites pendentes. Cancele algum para enviar outro.',
   daily_limit: 'Você enviou 20 convites nas últimas 24 horas. Tente mais tarde.',
 }
 
 function inviteRefused(failure: unknown): string {
-  const reason = failure instanceof ApiError ? failure.fields.email : undefined
+  const reason = failure instanceof ApiError ? (failure.fields.email ?? failure.fields.username) : undefined
   return (reason && INVITE_REFUSED[reason]) || message(failure)
 }
 
@@ -112,10 +113,10 @@ export function ShareDialog({
   const shell = useShell()
   const projects = projectsApi(api)
   const pending = useLoad(() => projects.invitations(project.slug), [project.slug])
-  const [email, setEmail] = useState('')
+  const [to, setTo] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [sent, setSent] = useState<{ email: string; link: string } | null>(null)
+  const [sent, setSent] = useState<{ to: string; link: string | null } | null>(null)
   const [leaving, setLeaving] = useState(false)
   const alone = project.members.length <= 1
 
@@ -125,9 +126,9 @@ export function ShareDialog({
     setError(null)
     setSent(null)
     try {
-      const created = await projects.invite(project.slug, email.trim())
-      setSent({ email: created.email, link: created.link })
-      setEmail('')
+      const created = await projects.invite(project.slug, to.trim())
+      setSent({ to: created.email ?? created.username ?? to.trim(), link: created.link })
+      setTo('')
       pending.reload()
     } catch (failure) {
       setError(inviteRefused(failure))
@@ -165,27 +166,31 @@ export function ShareDialog({
       <DialogContent sx={{ display: 'grid', gap: 2 }}>
         <Box component="form" onSubmit={(event) => void invite(event)} sx={{ display: 'flex', gap: 1, pt: 1 }}>
           <TextField
-            label="Convidar por e-mail"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            label="Convidar por e-mail ou usuário"
+            value={to}
+            onChange={(event) => setTo(event.target.value)}
             slotProps={{ htmlInput: { maxLength: 254, autoComplete: 'off', ...NO_PASSWORD_MANAGER } }}
             sx={{ flex: 1 }}
           />
-          <Button type="submit" variant="contained" disabled={busy || !email.trim()}>
+          <Button type="submit" variant="contained" disabled={busy || !to.trim()}>
             Convidar
           </Button>
         </Box>
-        {sent && (
+        {sent?.link && (
           <Alert
             severity="success"
             action={
-              <Button color="inherit" size="small" startIcon={<ContentCopy />} onClick={() => void copy(sent.link)}>
+              <Button color="inherit" size="small" startIcon={<ContentCopy />} onClick={() => void copy(sent.link!)}>
                 Copiar link
               </Button>
             }
           >
-            Convite enviado para {sent.email}. O link vale por 7 dias, uma vez, só para a conta desse e-mail.
+            Convite enviado para {sent.to}. O link vale por 7 dias, uma vez, só para a conta desse e-mail.
+          </Alert>
+        )}
+        {sent && !sent.link && (
+          <Alert severity="success">
+            Convite enviado para {sent.to}. A pessoa vê o convite ao entrar no Servidor; ele vale por 2 dias.
           </Alert>
         )}
         {error && <Alert severity="error">{error}</Alert>}
@@ -222,7 +227,7 @@ export function ShareDialog({
                       <Tooltip title="Cancelar convite">
                         <IconButton
                           edge="end"
-                          aria-label={`Cancelar convite de ${invitation.email}`}
+                          aria-label={`Cancelar convite de ${invitation.email ?? invitation.username}`}
                           onClick={() => void run(() => projects.revoke(project.slug, invitation.id), pending.reload)}
                         >
                           <Close fontSize="small" />
@@ -230,7 +235,10 @@ export function ShareDialog({
                       </Tooltip>
                     }
                   >
-                    <ListItemText primary={invitation.email} secondary={`vale até ${day(invitation.expires_at)}`} />
+                    <ListItemText
+                      primary={invitation.email ?? invitation.username}
+                      secondary={`${invitation.email ? 'por e-mail' : 'por usuário'} · vale até ${day(invitation.expires_at)}`}
+                    />
                   </ListItem>
                 ))}
               </List>
