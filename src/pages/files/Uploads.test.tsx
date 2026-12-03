@@ -5,7 +5,7 @@ import { fakeShell } from '@/standalone/FakeShell'
 import { WithShell } from '@/test/fakeShell'
 import { PART_BYTES, uploadOptions } from '@/services/uploads'
 import type { MakeUpload } from '@/services/uploads'
-import { UploadList } from './UploadList'
+import { UploadPanel } from './drive/UploadPanel'
 import { useUploads } from './useUploads'
 
 /** A tus upload driven by the test: what it was given, and its callbacks to call. */
@@ -44,11 +44,11 @@ beforeEach(() => {
 
 /** The file manager hands files to the hook; here an input does, for the folder "dados". */
 function Harness({ onDone, make }: { onDone: (folder: string) => void; make: MakeUpload }) {
-  const { rows, add, pause, resume, cancel } = useUploads('painel', onDone, make)
+  const { rows, add, pause, resume, cancel, clear } = useUploads('painel', onDone, make)
   return (
     <>
       <input type="file" multiple aria-label="Arquivos para enviar" onChange={(e) => add(Array.from(e.target.files ?? []), 'dados')} />
-      <UploadList rows={rows} onPause={pause} onResume={resume} onCancel={cancel} />
+      <UploadPanel rows={rows} onPause={pause} onResume={resume} onCancel={cancel} onClear={clear} />
     </>
   )
 }
@@ -63,7 +63,7 @@ function mount(onDone: (folder: string) => void = () => {}) {
 
 async function choose(...files: File[]) {
   await userEvent.upload(screen.getByLabelText('Arquivos para enviar'), files)
-  await screen.findByRole('list', { name: 'Envios' })
+  await screen.findByRole('region', { name: 'Envios' })
 }
 
 test('several files go to the folder on screen, with progress and "Enviado e conferido"', async () => {

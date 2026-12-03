@@ -85,5 +85,14 @@ export function useUploads(slug: string, onDone: (folder: string) => void, make:
     setRows((current) => current.filter((row) => row.id !== id))
   }, [])
 
-  return { rows, add, pause, resume, cancel }
+  /** Drops the finished and failed lines; what is still sending stays. */
+  const clear = useCallback(() => {
+    setRows((current) => {
+      const kept = current.filter((row) => row.status === 'sending' || row.status === 'paused')
+      for (const row of current) if (!kept.includes(row)) uploads.current.delete(row.id)
+      return kept
+    })
+  }, [])
+
+  return { rows, add, pause, resume, cancel, clear }
 }
