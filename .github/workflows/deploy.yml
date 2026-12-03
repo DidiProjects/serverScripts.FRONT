@@ -77,7 +77,14 @@ jobs:
           # not left in root's docker config (where it would break later anonymous pulls).
           PULL_CONFIG=\$(mktemp -d)
           echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker --config "\${PULL_CONFIG}" login ghcr.io -u ${{ github.actor }} --password-stdin
-          sudo docker --config "\${PULL_CONFIG}" pull "\${IMAGE}"
+          # The server's connection to ghcr drops now and then (2026-12-03: "TLS handshake
+          # timeout" on the first try): a few tries before failing the deploy.
+          for attempt in 1 2 3 4 5 6; do
+            sudo docker --config "\${PULL_CONFIG}" pull "\${IMAGE}" && break
+            [ \$attempt -lt 6 ] || { sudo rm -rf "\${PULL_CONFIG}"; exit 1; }
+            echo "pull failed (attempt \$attempt), retrying"
+            sleep \$((attempt * 5))
+          done
           sudo rm -rf "\${PULL_CONFIG}"
 
           sudo docker stop serverscripts-front || true
