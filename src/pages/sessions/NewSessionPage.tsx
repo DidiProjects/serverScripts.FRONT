@@ -13,6 +13,8 @@ import Skeleton from '@mui/material/Skeleton'
 import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar'
@@ -135,7 +137,11 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
   // Internet is the project's (the admin sets it), never a field here; the summary says it before
   // the person asks (TELAS 2): the form said nothing of it (production, 2026-12-03).
   const detail = useLoad(() => projectsApi(api).project(slug), [slug])
-  const internet = detail.result.state === 'ready' ? detail.result.data.internet : undefined
+  const allowed = detail.result.state === 'ready' ? detail.result.data.internet === true : undefined
+  // The admin decides whether the project may reach the internet; the person, session by session,
+  // whether this one does: off unless turned on.
+  const [online, setOnline] = useState(false)
+  const internet = allowed === undefined ? undefined : allowed && online
   const cpuOptions = Array.from({ length: limits.cpus[1] - limits.cpus[0] + 1 }, (_, i) => limits.cpus[0] + i)
 
   async function submit() {
@@ -154,6 +160,7 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
         // RFC 3339 with the browser's offset, which the API requires.
         ...(mode === 'scheduled' && start ? { start: start.format() } : {}),
         ...(Object.keys(chosen).length ? { packages: chosen } : {}),
+        ...(allowed ? { internet: online } : {}),
       })
       navigate('../sessoes', { state: { created: created.id } })
     } catch (failure) {
@@ -314,6 +321,19 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
                   ))}
               </Box>
 
+              {allowed && (
+                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '12px', px: 2, py: 1 }}>
+                  <FormControlLabel
+                    control={<Switch checked={online} onChange={(e) => setOnline(e.target.checked)} />}
+                    label="Acesso à internet nesta sessão"
+                  />
+                  <Typography variant="caption" color="text.secondary" component="p">
+                    {online
+                      ? 'A sessão pode enviar dados do projeto para fora; cada conexão fica registrada.'
+                      : 'Desligado: pacotes vêm dos espelhos internos e o git só dos repositórios ligados ao projeto.'}
+                  </Typography>
+                </Box>
+              )}
               <Accordion disableGutters variant="outlined" sx={{ borderRadius: '12px', '&:before': { display: 'none' } }}>
                 <AccordionSummary expandIcon={<span aria-hidden="true">▾</span>}>
                   <Typography sx={{ fontWeight: 700 }}>
