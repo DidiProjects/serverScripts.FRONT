@@ -77,7 +77,7 @@ test('a folder opened goes in the URL, so the browser can go back; the project i
   const table = await screen.findByRole('table', { name: 'Itens da pasta' })
   await userEvent.dblClick(await within(table).findByText('dados'))
   expect(await screen.findByText('Pasta vazia')).toBeInTheDocument()
-  expect(calls.at(-1)?.path).toBe('/v1/projects/painel/files?path=dados')
+  expect(calls.filter((c) => c.path.includes('/files')).at(-1)?.path).toBe('/v1/projects/painel/files?path=dados')
   await userEvent.click(within(screen.getByRole('navigation', { name: 'Projetos' })).getByRole('button', { name: 'Tese' }))
   await vi.waitFor(() => expect(calls.some((c) => c.path.startsWith('/v1/projects/tese/files'))).toBe(true))
   expect(localStorage.getItem('scripts.lastProject')).toBe('tese')

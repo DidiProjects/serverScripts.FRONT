@@ -33,7 +33,8 @@ cores do portal; INFRA `docs/plano/UX-SERVIDOR.md`), ligado à API por `src/page
 | Celular | abaixo de 768 px o SVAR esconde a árvore atrás de um botão |
 
 **Estados:** pasta vazia ("Pasta vazia"), sem projetos ("Você ainda não tem projetos" e o botão
-"Criar projeto").
+"Criar projeto"), projeto em preparo ("Preparando o projeto…", enquanto a pasta e o grupo chegam à
+VM, até ~1 min; a lista tenta de novo a cada 5 s, sozinha).
 
 **Projetos (decisão de 2026-12-03):** quem tem acesso ao Servidor cria projetos ("+" ao lado de
 "Projetos" no painel lateral, ou o botão do estado vazio), até o limite que o admin define. O

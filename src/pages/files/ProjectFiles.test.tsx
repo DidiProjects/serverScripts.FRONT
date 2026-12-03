@@ -60,8 +60,8 @@ function mount({ path = '', onPath = vi.fn(), onClosed = vi.fn(), notify = vi.fn
   return { onPath, onClosed, notify }
 }
 
-const rows = async () => {
-  const table = await screen.findByRole('table', { name: 'Itens da pasta' })
+const rows = async (wait?: { timeout: number }) => {
+  const table = await screen.findByRole('table', { name: 'Itens da pasta' }, wait)
   await within(table).findByText('vendas.csv')
   return within(table).getAllByRole('row').slice(1)
 }
@@ -274,3 +274,16 @@ test('while a folder opens, the last one stays faded and inert, and nothing navi
   expect(table.closest('[inert]')).toBeNull()
   expect(screen.getByRole('button', { name: 'Pasta de cima' })).toBeEnabled()
 })
+
+test('a project still being prepared waits, then lists by itself', async () => {
+  let ready = false
+  fakeApi()
+    .on('GET', '/v1/projects/painel', () => ({ body: project() }))
+    .on('GET', '/v1/sessions', () => ({ body: { items: [] } }))
+    .on('GET', '/v1/projects/painel/files', () => (ready ? { body: { path: '', items: ROOT } } : problem('project_preparing', 409)))
+  mount()
+  expect(await screen.findByRole('status')).toHaveTextContent('Preparando o projeto…')
+  expect(screen.queryByText(/Não encontrado/)).toBeNull()
+  ready = true
+  expect(await rows({ timeout: 7000 })).toHaveLength(3)
+}, 10000)

@@ -9,6 +9,7 @@ export const errors: Record<string, string> = {
   invitation_other_email: 'Este convite foi enviado para outro e-mail. Entre com a conta desse e-mail.',
   unauthorized: 'Sua sessão expirou. Entre de novo.',
   project_locked: 'Outra sessão está aberta ou marcada neste projeto nesse período.',
+  project_preparing: 'O projeto está sendo preparado; os arquivos aparecem em instantes.',
   project_in_use: 'Outra pessoa está usando o projeto agora. Tente quando a sessão dela terminar.',
   slot_taken: 'Esse período acabou de ser ocupado. Escolha outro.',
   cannot_extend: 'Não dá para estender: o tempo depois desta sessão já está reservado.',
