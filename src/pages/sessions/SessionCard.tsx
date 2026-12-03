@@ -3,6 +3,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
 import LinearProgress from '@mui/material/LinearProgress'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
@@ -76,6 +77,12 @@ export function SessionCard({
           <Typography variant="h2" sx={{ flex: 1 }}>
             {ide} · {session.project.name}
           </Typography>
+          <Chip
+            size="small"
+            variant="outlined"
+            color={session.internet ? 'warning' : 'default'}
+            label={session.internet ? 'Com internet' : 'Sem internet'}
+          />
           <Typography variant="body2" color="text.secondary">
             {size(session)}
             {mine ? '' : ` · de ${session.owner}`}
