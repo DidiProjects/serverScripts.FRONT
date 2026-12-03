@@ -132,6 +132,10 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
   const changedPackages = RUNTIMES[ide].filter((r) => packages[r]).length
   const packageCount = RUNTIMES[ide].reduce((sum, r) => sum + listOf(r).length, 0)
   const project = me.projects.find((p) => p.slug === slug)
+  // Internet is the project's (the admin sets it), never a field here; the summary says it before
+  // the person asks (TELAS 2): the form said nothing of it (production, 2026-12-03).
+  const detail = useLoad(() => projectsApi(api).project(slug), [slug])
+  const internet = detail.result.state === 'ready' ? detail.result.data.internet : undefined
   const cpuOptions = Array.from({ length: limits.cpus[1] - limits.cpus[0] + 1 }, (_, i) => limits.cpus[0] + i)
 
   async function submit() {
@@ -381,6 +385,9 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
                 </Typography>
               )}
               <Typography variant="body2" color="text.secondary">
+                {internet === true &&
+                  'Com internet: a sessão pode enviar dados do projeto para fora; cada conexão fica registrada. '}
+                {internet === false && 'Sem internet: pacotes vêm dos espelhos internos e o git só dos repositórios ligados ao projeto. '}
                 Continua ligada com a aba fechada. Avisamos 30 min antes do fim.
                 {mode === 'scheduled' ? ` Até ${limits.weekly_scheduled_hours} h marcadas por semana.` : ''}
               </Typography>

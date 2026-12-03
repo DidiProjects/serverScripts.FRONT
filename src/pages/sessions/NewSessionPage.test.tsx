@@ -142,3 +142,11 @@ test('a project in use: no "Pedir sessão", and Marcar books from when it frees 
   expect(await screen.findByRole('button', { name: 'Marcar sessão' })).toBeInTheDocument()
   expect(screen.getByRole('textbox', { name: 'Começa às' })).toHaveValue('17:30')
 })
+
+test('the summary says whether the project has internet, which the person cannot change here', async () => {
+  api().on('GET', '/v1/projects/painel', () => ({ body: { slug: 'painel', name: 'Painel', internet: true, lock: null } }))
+  mount()
+  const summary = await screen.findByLabelText('Resumo')
+  expect(await within(summary).findByText(/Com internet: a sessão pode enviar dados do projeto para fora/)).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: /internet/i })).toBeNull()
+})
