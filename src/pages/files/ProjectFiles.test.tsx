@@ -227,3 +227,14 @@ test('with items picked the path stays, and password managers are told to keep o
   expect(name).toHaveAttribute('data-1p-ignore', 'true')
   expect(name).toHaveAttribute('autocomplete', 'off')
 })
+
+test('the selection bar has its row all the time: the count before, the actions after', async () => {
+  api()
+  mount()
+  const [, , csv] = await rows()
+  expect(screen.getByText('3 itens')).toBeInTheDocument()
+  expect(screen.queryByRole('toolbar', { name: 'Itens selecionados' })).toBeNull()
+  await userEvent.click(csv)
+  expect(screen.getByRole('toolbar', { name: 'Itens selecionados' })).toBeInTheDocument()
+  expect(screen.queryByText('3 itens')).toBeNull()
+})
