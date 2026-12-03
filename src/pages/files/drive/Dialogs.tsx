@@ -19,7 +19,7 @@ import { type FormEvent, useRef, useState } from 'react'
 import { useLoad } from '@/hooks/useLoad'
 import { useApi } from '@/services/api'
 import { badName, projectsApi } from '@/services/projects'
-import { canMove, join, nameOf, parentOf } from './model'
+import { canMove, join, nameOf, NO_PASSWORD_MANAGER, parentOf } from './model'
 
 /** New folder and rename: one field, Enter saves; the name is checked before asking the API. */
 export function NameDialog({
@@ -74,6 +74,7 @@ export function NameDialog({
             value={name}
             onChange={(e) => setName(e.target.value)}
             inputRef={selectName}
+            slotProps={{ htmlInput: { autoComplete: 'off', spellCheck: false, ...NO_PASSWORD_MANAGER } }}
             error={touched && bad}
             helperText={touched && bad ? 'Não pode ser vazio, começar com ponto nem ter barra.' : ' '}
             sx={{ mt: 1 }}
