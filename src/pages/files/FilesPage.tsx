@@ -1,8 +1,5 @@
 import Alert from '@mui/material/Alert'
-import Box from '@mui/material/Box'
-import MenuItem from '@mui/material/MenuItem'
 import Skeleton from '@mui/material/Skeleton'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useSearchParams } from 'react-router'
 import { useLoad } from '@/hooks/useLoad'
@@ -36,8 +33,8 @@ function chosen(projects: ProjectSummary[], asked: string | null): string {
   return slugs[0]
 }
 
-/** Arquivos (docs/TELAS.md, section 1): the project's folder, organised with no queue. Files are
- * never opened, previewed or downloaded here. */
+/** Arquivos (docs/TELAS.md, section 1): the projects' folders in a Drive-like explorer, organised
+ * with no queue. Files are never opened, previewed or downloaded here. */
 export default function FilesPage() {
   const api = useApi()
   const [params, setParams] = useSearchParams()
@@ -55,42 +52,27 @@ export default function FilesPage() {
   }
 
   const slug = chosen(projects, params.get('projeto'))
-  const go = (project: string) => {
+  const path = params.get('pasta') ?? ''
+  // Each folder is an entry in the browser's history, so Back goes up, as in Drive.
+  const go = (project: string, folder: string) => {
     remember(project)
-    setParams({ projeto: project })
+    const query: Record<string, string> = { projeto: project }
+    if (folder) query.pasta = folder
+    setParams(query)
   }
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 2 }}>
-      <Box sx={{ display: 'grid', gap: 2 }}>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Typography variant="h1" sx={{ flex: 1 }}>
-            Arquivos
-          </Typography>
-          <TextField
-            select
-            size="small"
-            label="Projeto"
-            value={slug}
-            onChange={(event) => go(event.target.value)}
-            sx={{ minWidth: 220, maxWidth: 420, flex: { xs: 1, sm: 'none' } }}
-          >
-          {projects.map((project) => (
-            <MenuItem key={project.slug} value={project.slug}>
-              {project.name}
-            </MenuItem>
-          ))}
-          </TextField>
-        </Box>
-        <ProjectFiles
-          key={slug}
-          slug={slug}
-          onClosed={() => {
-            setParams({})
-            reload()
-          }}
-        />
-      </Box>
-    </Box>
+    <ProjectFiles
+      key={slug}
+      projects={projects}
+      slug={slug}
+      path={path}
+      onPath={(folder) => go(slug, folder)}
+      onProject={(project) => go(project, '')}
+      onClosed={() => {
+        setParams({})
+        reload()
+      }}
+    />
   )
 }
