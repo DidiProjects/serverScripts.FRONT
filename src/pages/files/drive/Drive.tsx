@@ -48,7 +48,7 @@ import { droppedItems, foldersOf, type Incoming, pickedFolder } from './dropped'
 import { type ItemHandlers, ItemsGrid, ItemsList } from './Items'
 import { KindIcon } from './KindIcon'
 import { kindOf } from './kinds'
-import { canMove, crumbs, type Entry, join, matching, nameOf, parentOf, type Sort, type SortKey, sorted } from './model'
+import { canMove, crumbs, type Entry, join, matching, nameOf, NO_PASSWORD_MANAGER, parentOf, type Sort, type SortKey, sorted } from './model'
 import { EMPTY, prune, select, type Selection, step } from './selection'
 import { UploadPanel } from './UploadPanel'
 
@@ -362,8 +362,8 @@ export function Drive({
   return (
     <Box
       // flex: 1 fills a full-bleed page (the shell's main is a flex column of the viewport's
-      // height); the min height keeps it usable under a shell that does not know full bleed.
-      sx={{ display: 'flex', flex: 1, minHeight: 'min(560px, calc(100dvh - 160px))', bgcolor: 'background.default', position: 'relative' }}
+      // height); the min height fills the screen under a shell that does not know full bleed.
+      sx={{ display: 'flex', flex: 1, minHeight: 'calc(100dvh - 140px)', bgcolor: 'background.default', position: 'relative' }}
       onKeyDown={onKey}
     >
       <input
@@ -430,7 +430,7 @@ export function Drive({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             slotProps={{
-              htmlInput: { 'aria-label': 'Buscar nesta pasta' },
+              htmlInput: { 'aria-label': 'Buscar nesta pasta', autoComplete: 'off', ...NO_PASSWORD_MANAGER },
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
@@ -455,39 +455,6 @@ export function Drive({
         {bands}
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: { xs: 1, sm: 2 }, minHeight: 52, borderBottom: 1, borderColor: 'divider' }}>
-          {bulk ? (
-            <Box role="toolbar" aria-label="Itens selecionados" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flex: 1, minWidth: 0, bgcolor: 'action.hover', borderRadius: '999px', px: 1, py: 0.25 }}>
-              <Tooltip title="Limpar seleção">
-                <IconButton size="small" aria-label="Limpar seleção" onClick={() => setSelection(EMPTY)}>
-                  <Close fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Typography variant="body2" sx={{ fontWeight: 700, mr: 1 }} noWrap>
-                {selectedPaths.length} {selectedPaths.length === 1 ? 'selecionado' : 'selecionados'}
-              </Typography>
-              {!locked && (
-                <>
-                  <Tooltip title="Mover">
-                    <IconButton size="small" aria-label="Mover" onClick={() => setDialog({ kind: 'move', paths: selectedPaths })}>
-                      <DriveFileMoveOutlined fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  {one && (
-                    <Tooltip title="Renomear">
-                      <IconButton size="small" aria-label="Renomear" onClick={() => setDialog({ kind: 'rename', entry: one })}>
-                        <DriveFileRenameOutline fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                  <Tooltip title="Apagar">
-                    <IconButton size="small" aria-label="Apagar" onClick={() => setDialog({ kind: 'delete', paths: selectedPaths })}>
-                      <DeleteOutline fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </>
-              )}
-            </Box>
-          ) : (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flex: 1, minWidth: 0 }}>
               <Tooltip title="Pasta de cima">
                 <span>
@@ -533,7 +500,6 @@ export function Drive({
                 })}
               </Breadcrumbs>
             </Box>
-          )}
           <ToggleButtonGroup
             exclusive
             size="small"
@@ -563,6 +529,41 @@ export function Drive({
             </IconButton>
           </Tooltip>
         </Box>
+        {bulk && (
+          <Box sx={{ px: { xs: 1, sm: 2 }, py: 0.75, borderBottom: 1, borderColor: 'divider' }}>
+            <Box role="toolbar" aria-label="Itens selecionados" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, bgcolor: 'action.hover', borderRadius: '999px', px: 1, py: 0.25 }}>
+              <Tooltip title="Limpar seleção">
+                <IconButton size="small" aria-label="Limpar seleção" onClick={() => setSelection(EMPTY)}>
+                  <Close fontSize="small" />
+                </IconButton>
+              </Tooltip>
+              <Typography variant="body2" sx={{ fontWeight: 700, mr: 1 }} noWrap>
+                {selectedPaths.length} {selectedPaths.length === 1 ? 'selecionado' : 'selecionados'}
+              </Typography>
+              {!locked && (
+                <>
+                  <Tooltip title="Mover">
+                    <IconButton size="small" aria-label="Mover" onClick={() => setDialog({ kind: 'move', paths: selectedPaths })}>
+                      <DriveFileMoveOutlined fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  {one && (
+                    <Tooltip title="Renomear">
+                      <IconButton size="small" aria-label="Renomear" onClick={() => setDialog({ kind: 'rename', entry: one })}>
+                        <DriveFileRenameOutline fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                  <Tooltip title="Apagar">
+                    <IconButton size="small" aria-label="Apagar" onClick={() => setDialog({ kind: 'delete', paths: selectedPaths })}>
+                      <DeleteOutline fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </>
+              )}
+            </Box>
+          </Box>
+        )}
 
         <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>
           <Box
@@ -751,7 +752,11 @@ export function Drive({
           onSubmit={(name) =>
             name === dialog.entry.name
               ? Promise.resolve(setDialog(null))
-              : act(() => files.rename(slug, dialog.entry.path, name), `"${dialog.entry.name}" agora é "${name}".`)
+              : act(() => files.rename(slug, dialog.entry.path, name), `"${dialog.entry.name}" agora é "${name}".`).then(() => {
+                  // As in Drive, the renamed item stays picked (it shows once the folder reloads).
+                  const renamed = join(parentOf(dialog.entry.path), name)
+                  setSelection({ paths: [renamed], anchor: renamed })
+                })
           }
         />
       )}

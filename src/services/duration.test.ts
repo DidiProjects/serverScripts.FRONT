@@ -18,6 +18,12 @@ test('ISO 8601 durations both ways', () => {
   expect(minutesOf('PT2H')).toBe(120)
   expect(minutesOf('PT45M')).toBe(45)
   expect(() => minutesOf('3 horas')).toThrow()
+  // Whole days, as Pydantic writes them: the admin's 24 h maximum arrived as P1D.
+  expect(minutesOf('P1D')).toBe(1440)
+  expect(minutesOf('P1DT2H30M')).toBe(1590)
+  expect(minutesOf('P2D')).toBe(2880)
+  expect(() => minutesOf('P')).toThrow()
+  expect(() => minutesOf('PT')).toThrow()
 })
 
 test('words for a duration and the reasons a typed one is refused', () => {
