@@ -163,3 +163,14 @@ test('the notice of a session just asked for goes away once it is ready', async 
   expect(await screen.findByRole('link', { name: 'Abrir o RStudio' })).toBeInTheDocument()
   expect(screen.queryByText(/Sessão pedida/)).not.toBeInTheDocument()
 })
+
+test('the card says whether the session reaches the internet', () => {
+  render(
+    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })}>
+      <SessionCard session={session({ internet: true })} now={Date.now()} onChanged={() => {}} actions={null} />
+      <SessionCard session={session({ id: 's2', internet: false })} now={Date.now()} onChanged={() => {}} actions={null} />
+    </WithShell>,
+  )
+  expect(screen.getByText('Com internet')).toBeInTheDocument()
+  expect(screen.getByText('Sem internet')).toBeInTheDocument()
+})
