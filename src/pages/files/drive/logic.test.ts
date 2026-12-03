@@ -58,3 +58,11 @@ test('the kind comes from the extension only', () => {
   expect(kindOf({ name: 'LEIAME', type: 'file' }).label).toBe('Arquivo')
   expect(kindOf({ name: 'x.py', type: 'dir' }).label).toBe('Pasta')
 })
+
+test('a name already taken keeps both, as in Drive', async () => {
+  const { freeName } = await import('./model')
+  expect(freeName('a.csv', new Set(['b.csv']))).toBe('a.csv')
+  expect(freeName('a.csv', new Set(['a.csv']))).toBe('a (1).csv')
+  expect(freeName('a.csv', new Set(['a.csv', 'a (1).csv']))).toBe('a (2).csv')
+  expect(freeName('LEIAME', new Set(['LEIAME']))).toBe('LEIAME (1)')
+})

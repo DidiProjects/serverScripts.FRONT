@@ -48,7 +48,7 @@ import { droppedItems, foldersOf, type Incoming, pickedFolder } from './dropped'
 import { type ItemHandlers, ItemsGrid, ItemsList } from './Items'
 import { KindIcon } from './KindIcon'
 import { kindOf } from './kinds'
-import { canMove, crumbs, type Entry, join, matching, nameOf, NO_PASSWORD_MANAGER, parentOf, type Sort, type SortKey, sorted } from './model'
+import { canMove, crumbs, type Entry, freeName, join, matching, nameOf, NO_PASSWORD_MANAGER, parentOf, type Sort, type SortKey, sorted } from './model'
 import { EMPTY, prune, select, type Selection, step } from './selection'
 import { UploadPanel } from './UploadPanel'
 
@@ -119,6 +119,13 @@ export function Drive({
   const [selection, setSelection] = useState<Selection>(EMPTY)
   const [dialog, setDialog] = useState<Dialog>(null)
   const [menu, setMenu] = useState<MenuState>(null)
+  // What the menu shows stays the last opened one while it fades out: computed from `menu`, a
+  // file's menu turned into the folder's for the length of the closing animation.
+  const [shown, setShown] = useState<MenuState>(null)
+  const openMenu = (next: NonNullable<MenuState>) => {
+    setShown(next)
+    setMenu(next)
+  }
   const [newMenu, setNewMenu] = useState<HTMLElement | null>(null)
   const [details, setDetails] = useState(false)
   const [rail, setRail] = useState(false)
@@ -172,11 +179,20 @@ export function Drive({
         }
       }
     }
+    // Into the folder on screen, a name already there keeps both, as in Drive (the gateway never
+    // writes over a file). Elsewhere the listing is not at hand and the API says "já existe".
+    const taken = new Set(base === path && listing.result.state === 'ready' ? listing.result.data.items.map((i) => i.name) : [])
     const byFolder = new Map<string, File[]>()
     for (const { file, folder } of items) {
       if (!file) continue
       const target = folder ? join(base, folder) : base
-      byFolder.set(target, [...(byFolder.get(target) ?? []), file])
+      let named = file
+      if (!folder && taken.size) {
+        const free = freeName(file.name, taken)
+        taken.add(free)
+        if (free !== file.name) named = new File([file], free, { type: file.type, lastModified: file.lastModified })
+      }
+      byFolder.set(target, [...(byFolder.get(target) ?? []), named])
     }
     for (const [folder, list] of byFolder) uploads.add(list, folder)
     if (foldersOf(items).length > 0) reload()
@@ -217,7 +233,7 @@ export function Drive({
     onToggle: (entry) => setSelection(select(current, order, entry.path, { toggle: true })),
     onMenu: (entry, at) => {
       if (!current.paths.includes(entry.path)) setSelection(select(EMPTY, order, entry.path))
-      setMenu({ ...at, entry })
+      openMenu({ ...at, entry })
     },
     onDragStart: (entry, event) => {
       const paths = current.paths.includes(entry.path) ? current.paths : [entry.path]
@@ -576,7 +592,7 @@ export function Drive({
               if ((event.target as HTMLElement).closest('[data-path]')) return
               event.preventDefault()
               setSelection(EMPTY)
-              setMenu({ x: event.clientX, y: event.clientY, entry: null })
+              openMenu({ x: event.clientX, y: event.clientY, entry: null })
             }}
             onDragOver={(event) => {
               const ours = event.dataTransfer.types.includes(DRAG_TYPE)
@@ -676,12 +692,12 @@ export function Drive({
         onClose={() => setMenu(null)}
         anchorReference="anchorPosition"
         anchorPosition={menu ? { top: menu.y, left: menu.x } : undefined}
-        slotProps={{ list: { dense: true, 'aria-label': menu?.entry ? `Ações para ${menu.entry.name}` : 'Ações da pasta' } }}
+        slotProps={{ list: { dense: true, 'aria-label': shown?.entry ? `Ações para ${shown.entry.name}` : 'Ações da pasta' } }}
       >
-        {menu?.entry
+        {shown?.entry
           ? [
-              menu.entry.type === 'dir' && selectedPaths.length <= 1 && (
-                <MenuItem key="open" onClick={() => (setMenu(null), go(menu.entry!.path))}>
+              shown.entry.type === 'dir' && selectedPaths.length <= 1 && (
+                <MenuItem key="open" onClick={() => (setMenu(null), go(shown.entry!.path))}>
                   <ListItemIcon>
                     <FolderOpenOutlined fontSize="small" />
                   </ListItemIcon>
@@ -689,7 +705,7 @@ export function Drive({
                 </MenuItem>
               ),
               !locked && selectedPaths.length <= 1 && (
-                <MenuItem key="rename" onClick={() => (setMenu(null), setDialog({ kind: 'rename', entry: menu.entry! }))}>
+                <MenuItem key="rename" onClick={() => (setMenu(null), setDialog({ kind: 'rename', entry: shown.entry! }))}>
                   <ListItemIcon>
                     <DriveFileRenameOutline fontSize="small" />
                   </ListItemIcon>
@@ -700,7 +716,7 @@ export function Drive({
                 </MenuItem>
               ),
               !locked && (
-                <MenuItem key="move" onClick={() => (setMenu(null), setDialog({ kind: 'move', paths: selectedPaths.length ? selectedPaths : [menu.entry!.path] }))}>
+                <MenuItem key="move" onClick={() => (setMenu(null), setDialog({ kind: 'move', paths: selectedPaths.length ? selectedPaths : [shown.entry!.path] }))}>
                   <ListItemIcon>
                     <DriveFileMoveOutlined fontSize="small" />
                   </ListItemIcon>
@@ -715,7 +731,7 @@ export function Drive({
               </MenuItem>,
               !locked && <Divider key="d" />,
               !locked && (
-                <MenuItem key="delete" onClick={() => (setMenu(null), setDialog({ kind: 'delete', paths: selectedPaths.length ? selectedPaths : [menu.entry!.path] }))}>
+                <MenuItem key="delete" onClick={() => (setMenu(null), setDialog({ kind: 'delete', paths: selectedPaths.length ? selectedPaths : [shown.entry!.path] }))}>
                   <ListItemIcon>
                     <DeleteOutline fontSize="small" color="error" />
                   </ListItemIcon>
