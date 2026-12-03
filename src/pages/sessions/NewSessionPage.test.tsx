@@ -1,3 +1,4 @@
+import dayjs from 'dayjs'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
@@ -118,4 +119,26 @@ test('too many sessions is said with the limit', async () => {
   mount()
   await userEvent.click(await screen.findByRole('button', { name: 'Pedir sessão' }))
   expect(await screen.findByText('Você já tem 2 sessões. Encerre uma para pedir outra.')).toBeInTheDocument()
+})
+
+// The other session ends at 17:10 tomorrow (local time): the first bookable slot is 17:30.
+const LOCK_ENDS = dayjs().add(1, 'day').hour(17).minute(10).second(0).millisecond(0)
+
+test('a project in use: no "Pedir sessão", and Marcar books from when it frees up', async () => {
+  fakeApi()
+    .on('GET', '/v1/me', () => ({ body: ME }))
+    .on('GET', '/v1/projects/painel/packages', () => ({ body: { r: [], python: [], node: [] } }))
+    .on('GET', '/v1/sessions/availability', () => ({
+      body: {
+        asap: { expected_start: LOCK_ENDS.toISOString(), reason: 'locked' },
+        windows: [{ start: LOCK_ENDS.toISOString(), end: LOCK_ENDS.add(1, 'day').toISOString() }],
+        slot_minutes: 30,
+      },
+    }))
+  mount()
+  const alert = await screen.findByText(/O projeto está em uso até/)
+  expect(screen.getByRole('button', { name: 'Pedir sessão' })).toBeDisabled()
+  await userEvent.click(within(alert.closest('[role="alert"]') as HTMLElement).getByRole('button', { name: 'Marcar' }))
+  expect(await screen.findByRole('button', { name: 'Marcar sessão' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Começa às' })).toHaveValue('17:30')
 })

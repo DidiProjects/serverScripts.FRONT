@@ -166,7 +166,21 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
   }
 
   const asap = estimate.result.state === 'ready' ? estimate.result.data?.asap : null
-  const ready = duration !== null && (mode === 'asap' || startFree)
+  // "As soon as possible" waits for cores, never for another person's session in the project: the
+  // API refuses it (project_locked). The form said "starts around 05:30" and then the request was
+  // refused (production, 2026-12-03), so a locked project offers a booked time from then instead.
+  const locked = mode === 'asap' && asap?.reason === 'locked'
+  const ready = duration !== null && ((mode === 'asap' && !locked) || startFree)
+  const bookAfterLock = () => {
+    if (!asap?.expected_start) return
+    const slot = estimate.result.state === 'ready' ? (estimate.result.data?.slot_minutes ?? 30) : 30
+    const at = dayjs(asap.expected_start)
+    const minutes = at.hour() * 60 + at.minute()
+    const first = at.startOf('day').add(Math.ceil(minutes / slot) * slot, 'minute')
+    setMode('scheduled')
+    setDay(first)
+    setTimeDraft(clock(first))
+  }
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="pt-br" localeText={pickerText}>
       <Box sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 2, maxWidth: 1180, mx: 'auto' }}>
@@ -349,7 +363,19 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
                         : '—'}
                 </Typography>
               </Box>
-              {mode === 'asap' && asap?.expected_start && asap.reason !== 'free' && WAIT_REASON[asap.reason] && (
+              {locked && asap?.expected_start && (
+                <Alert
+                  severity="info"
+                  action={
+                    <Button color="inherit" size="small" onClick={bookAfterLock}>
+                      Marcar
+                    </Button>
+                  }
+                >
+                  O projeto está em uso até {clock(asap.expected_start)}. Dá para marcar a sessão a partir daí.
+                </Alert>
+              )}
+              {mode === 'asap' && !locked && asap?.expected_start && asap.reason !== 'free' && WAIT_REASON[asap.reason] && (
                 <Typography variant="body2" color="text.secondary">
                   ({WAIT_REASON[asap.reason]})
                 </Typography>
