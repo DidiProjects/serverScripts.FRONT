@@ -16,6 +16,8 @@ import { ApiError, useApi } from '@/services/api'
 import { isWhole, WHOLE_INPUT } from './numeric'
 
 /** The API's reasons for a refused setting, in the screen's words. */
+const GIB = 1024 ** 3
+
 const FIELD_REASONS: Record<string, string> = {
   invalid: 'Valor fora do permitido.',
   'must come before idle.end_minutes': 'O aviso precisa vir antes do fim.',
@@ -138,6 +140,25 @@ function SettingsForm({ settings, onSaved }: { settings: Settings; onSaved: (s: 
     )
   }
 
+  /** A size kept in bytes, edited in whole GB. */
+  function gigabytes(label: string, key: 'project.default_quota_bytes') {
+    return (
+      <TextField
+        key={key}
+        label={label}
+        value={Math.round(draft[key] / GIB)}
+        error={Boolean(errors[key])}
+        helperText={errors[key]}
+        onChange={(e) => {
+          if (!isWhole(e.target.value)) return
+          put(key, Number(e.target.value) * GIB)
+        }}
+        sx={{ width: 200 }}
+        slotProps={{ htmlInput: WHOLE_INPUT }}
+      />
+    )
+  }
+
   async function save() {
     setErrors({})
     setMessage(null)
@@ -180,6 +201,12 @@ function SettingsForm({ settings, onSaved }: { settings: Settings; onSaved: (s: 
         <Section title="Por pessoa">
           {number('Sessões ao mesmo tempo', 'session.max_concurrent_per_person')}
           {number('Horas agendadas por semana', 'schedule.weekly_hours_per_person')}
+        </Section>
+        <Section title="Projetos">
+          {number('Projetos por pessoa', 'project.max_per_person')}
+          {gigabytes('Espaço de um projeto novo (GB)', 'project.default_quota_bytes')}
+          {number('Apagado sem uso após (dias)', 'retention.days')}
+          {number('Aviso antes (dias)', 'retention.warn_days')}
         </Section>
         <Section title="Antecedência do agendamento (minutos)">
           {number('Mínima', 'schedule.lead_minutes', 'min')}

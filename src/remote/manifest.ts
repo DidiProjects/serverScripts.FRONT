@@ -1,7 +1,9 @@
 /** What the shell shows before loading the App: menu, Ctrl K and who sees the product
  * (docs/SHELL.md, section 2). Plain data and two functions, so it loads before the App. */
 
-const PROJECT_GROUP = 'exec-proj-'
+// Who uses the Servidor: the access group the admin grants in authentik. Projects and their members
+// live in the API (exec-proj-* groups are its mirrors for the VM, never a sign of access).
+const USER_GROUP = 'serverscripts:user'
 const ADMIN_GROUP = 'serverscripts:admin'
 
 export const manifest = {
@@ -10,7 +12,7 @@ export const manifest = {
   label: 'Servidor',
   basePath: '/scripts',
   visibleWhen: (groups: readonly string[]) =>
-    groups.some((g) => g.startsWith(PROJECT_GROUP)) || groups.includes(ADMIN_GROUP),
+    groups.includes(USER_GROUP) || groups.includes(ADMIN_GROUP),
   menu: [
     { label: 'Arquivos', path: 'arquivos', icon: 'folder' },
     { label: 'Sessões', path: 'sessoes', icon: 'code', badge: 'activeSessions' },

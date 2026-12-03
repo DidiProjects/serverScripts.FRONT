@@ -21,7 +21,7 @@ export interface ShellContext {
     username: string
     displayName: string
     email?: string
-    groups: readonly string[]   // inclui exec-proj-* e serverscripts:admin
+    groups: readonly string[]   // inclui serverscripts:user e serverscripts:admin
     mfa: boolean                // amr contém "mfa"
   }
 
@@ -59,7 +59,7 @@ export const manifest = {
   basePath: '/scripts',
   /** Quem vê o produto: membro de pelo menos um projeto, ou admin. */
   visibleWhen: (groups: readonly string[]) =>
-    groups.some((g) => g.startsWith('exec-proj-')) || groups.includes('serverscripts:admin'),
+    groups.includes('serverscripts:user') || groups.includes('serverscripts:admin'),
   menu: [
     { label: 'Arquivos', path: 'arquivos', icon: 'folder' },
     { label: 'Sessões', path: 'sessoes', icon: 'code', badge: 'activeSessions' },

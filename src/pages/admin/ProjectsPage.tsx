@@ -1,6 +1,8 @@
+import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
 import Skeleton from '@mui/material/Skeleton'
 import Switch from '@mui/material/Switch'
 import Table from '@mui/material/Table'
@@ -9,6 +11,7 @@ import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { useLoad } from '@/hooks/useLoad'
@@ -26,9 +29,11 @@ type Pending =
   | { kind: 'internet'; slug: string; on: boolean }
   | { kind: 'alta'; slug: string; until: string }
   | { kind: 'close'; slug: string; typed: string }
+  | { kind: 'remove'; slug: string; username: string; name: string }
 
-/** Projetos e retenção (docs/TELAS.md section 10): space, retention, class and internet, and
- * closing a project. Metadata only: no file of any project appears here. */
+/** Projetos e retenção (docs/TELAS.md section 10): space, retention, class and internet, who is in
+ * each project, removing a member and closing a project. Projects are made and joined by people
+ * (decided 2026-12-03). Metadata only: no file of any project appears here. */
 export default function ProjectsPage() {
   const api = useApi()
   const admin = adminApi(api)
@@ -37,16 +42,26 @@ export default function ProjectsPage() {
   const [error, setError] = useState<string | null>(null)
   const [openedAt] = useState(() => Date.now())
 
-  async function run(work: () => Promise<unknown>) {
+  async function run(work: () => Promise<unknown>, refused?: (failure: ApiError) => string | undefined) {
     setError(null)
     try {
       await work()
       setPending(null)
       reload()
     } catch (failure) {
-      setError(failure instanceof ApiError ? failure.message : errorText('internal_error'))
+      setError(failure instanceof ApiError ? (refused?.(failure) ?? failure.message) : errorText('internal_error'))
     }
   }
+  const remove = (slug: string, username: string) =>
+    run(
+      () => admin.removeMember(slug, username),
+      (failure) =>
+        failure.code === 'project_in_use'
+          ? 'Essa pessoa tem sessão aberta, na fila ou marcada no projeto. Encerre a sessão antes.'
+          : failure.code === 'invalid_request'
+            ? 'É o único membro do projeto: encerre o projeto em vez disso.'
+            : undefined,
+    )
   const change = (slug: string, changes: ProjectChange) => run(() => admin.changeProject(slug, changes))
 
   if (result.state === 'loading') return <Skeleton variant="rounded" height={240} sx={{ m: 3 }} />
@@ -55,6 +70,23 @@ export default function ProjectsPage() {
     <Box sx={{ p: 3, display: 'grid', gap: 2 }}>
       <Typography variant="h1">Projetos e retenção</Typography>
       {error && <Alert severity="error">{error}</Alert>}
+      {pending?.kind === 'remove' && (
+        <Alert
+          severity="warning"
+          action={
+            <>
+              <Button color="inherit" onClick={() => void remove(pending.slug, pending.username)}>
+                Remover
+              </Button>
+              <Button color="inherit" onClick={() => setPending(null)}>
+                Cancelar
+              </Button>
+            </>
+          }
+        >
+          Remover {pending.name} de {pending.slug}? A pessoa deixa de ver os arquivos e de abrir sessões no projeto.
+        </Alert>
+      )}
       {pending?.kind === 'internet' && (
         <Alert
           severity="warning"
@@ -99,7 +131,29 @@ export default function ProjectsPage() {
                     {p.slug} · {p.kind === 'individual' ? 'individual' : 'equipe'}
                   </Typography>
                 </TableCell>
-                <TableCell>{p.members}</TableCell>
+                <TableCell>
+                  {p.people.map((person) => (
+                    <Box key={person.username} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
+                      <Typography variant="body2">{person.display_name ?? person.username}</Typography>
+                      <Tooltip title="Remover do projeto">
+                        <IconButton
+                          size="small"
+                          aria-label={`Remover ${person.username} de ${p.slug}`}
+                          onClick={() =>
+                            setPending({
+                              kind: 'remove',
+                              slug: p.slug,
+                              username: person.username,
+                              name: person.display_name ?? person.username,
+                            })
+                          }
+                        >
+                          <PersonRemoveOutlined fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  ))}
+                </TableCell>
                 <TableCell>
                   {row?.kind === 'quota' ? (
                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
