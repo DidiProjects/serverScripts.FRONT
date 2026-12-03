@@ -238,3 +238,39 @@ test('the selection bar has its row all the time: the count before, the actions 
   expect(screen.getByRole('toolbar', { name: 'Itens selecionados' })).toBeInTheDocument()
   expect(screen.queryByText('3 itens')).toBeNull()
 })
+
+test('while a folder opens, the last one stays faded and inert, and nothing navigates', async () => {
+  api()
+  const answer = globalThis.fetch
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).endsWith('path=dados')) await held
+    return answer(input, init)
+  })
+  const onPath = vi.fn()
+  const view = (path: string) => (
+    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })}>
+      <ProjectFiles projects={PROJECTS} slug="painel" path={path} onPath={onPath} onProject={vi.fn()} onClosed={vi.fn()} now={NOW} />
+    </WithShell>
+  )
+  const { rerender } = render(view(''))
+  const [dados] = await rows()
+  rerender(view('dados'))
+
+  expect(screen.getByRole('progressbar', { name: 'Abrindo pasta' })).toBeInTheDocument()
+  expect(dados.closest('[inert]')).not.toBeNull()
+  expect(screen.getByRole('button', { name: 'Pasta de cima' })).toBeDisabled()
+  expect(within(screen.getByRole('navigation', { name: 'Caminho' })).getByRole('button', { name: 'Painel de vendas' })).toBeDisabled()
+  expect(within(screen.getByRole('navigation', { name: 'Projetos' })).getByRole('button', { name: 'Tese' })).toBeDisabled()
+  fireEvent.doubleClick(dados)
+  fireEvent.keyDown(screen.getByLabelText('Conteúdo de dados'), { key: 'Backspace' })
+  expect(onPath).not.toHaveBeenCalled()
+
+  release()
+  const table = await screen.findByRole('table', { name: 'Itens da pasta' })
+  await within(table).findByText('2025')
+  expect(screen.queryByRole('progressbar', { name: 'Abrindo pasta' })).toBeNull()
+  expect(table.closest('[inert]')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Pasta de cima' })).toBeEnabled()
+})

@@ -330,7 +330,7 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
                   <Typography variant="caption" color="text.secondary" component="p">
                     {online
                       ? 'A sessão pode enviar dados do projeto para fora; cada conexão fica registrada.'
-                      : 'Desligado: pacotes vêm dos espelhos internos e o git só dos repositórios ligados ao projeto.'}
+                      : 'Desligado: pacotes vêm dos espelhos internos e o git não alcança repositórios remotos.'}
                   </Typography>
                 </Box>
               )}
@@ -407,7 +407,7 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
               <Typography variant="body2" color="text.secondary">
                 {internet === true &&
                   'Com internet: a sessão pode enviar dados do projeto para fora; cada conexão fica registrada. '}
-                {internet === false && 'Sem internet: pacotes vêm dos espelhos internos e o git só dos repositórios ligados ao projeto. '}
+                {internet === false && 'Sem internet: pacotes vêm dos espelhos internos e o git não alcança repositórios remotos. '}
                 Continua ligada com a aba fechada. Avisamos 30 min antes do fim.
                 {mode === 'scheduled' ? ` Até ${limits.weekly_scheduled_hours} h marcadas por semana.` : ''}
               </Typography>

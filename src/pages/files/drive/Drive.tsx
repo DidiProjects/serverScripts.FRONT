@@ -41,7 +41,7 @@ import { useLoad } from '@/hooks/useLoad'
 import { bytes, dateTime } from '@/i18n/format'
 import { useShell } from '@/remote/shell'
 import { ApiError, useApi } from '@/services/api'
-import { type ProjectDetail, type ProjectSummary, projectsApi } from '@/services/projects'
+import { type FileItem, type ProjectDetail, type ProjectSummary, projectsApi } from '@/services/projects'
 import { useUploads } from '../useUploads'
 import { DeleteDialog, MoveDialog, NameDialog } from './Dialogs'
 import { droppedItems, foldersOf, type Incoming, pickedFolder } from './dropped'
@@ -81,6 +81,9 @@ function message(error: unknown): string {
  * with "Novo" and the space used, the folder as a list or a grid, a details pane, menus on right
  * click, drag and drop from the computer and between folders, and Drive's keys. Nothing here opens,
  * previews, downloads or copies a file: content is seen only in an IDE session. */
+/** The listing on screen and the folder it belongs to (`at` = project and path). */
+type Shown = { at: string; path: string } & ({ items: FileItem[] } | { error: ApiError })
+
 export function Drive({
   projects,
   slug,
@@ -135,14 +138,28 @@ export function Drive({
   const folderInput = useRef<HTMLInputElement>(null)
 
   const locked = Boolean(project?.lock && project.lock.username !== shell.user.username)
-  const listing = useLoad(() => files.files(slug, path), [files, slug, path, version])
+  // Each answer carries the folder it lists. Until the new folder's answer arrives, the last one
+  // stays on screen, faded and inert, and nothing navigates: its items were once joined to the new
+  // path, so a click in that window opened folders that do not exist.
+  const at = `${slug}/${path}`
+  const listing = useLoad(
+    () =>
+      files.files(slug, path).then(
+        (page): Shown => ({ at, path, items: page.items }),
+        (error: unknown): Shown => ({ at, path, error: error instanceof ApiError ? error : new ApiError('internal_error', 0) }),
+      ),
+    [files, slug, path, version],
+  )
   const reload = useCallback(() => setVersion((v) => v + 1), [])
+  const shownView = listing.result.state === 'ready' ? listing.result.data : null
+  const navigating = shownView !== null && shownView.at !== at
+  const listed = shownView && 'items' in shownView ? shownView.items : null
 
   const entries = useMemo<Entry[]>(() => {
-    if (listing.result.state !== 'ready') return []
-    const all = listing.result.data.items.map((item) => ({ ...item, path: join(path, item.name) }))
+    if (!shownView || !('items' in shownView)) return []
+    const all = shownView.items.map((item) => ({ ...item, path: join(shownView.path, item.name) }))
     return sorted(matching(all, query), sort)
-  }, [listing.result, path, query, sort])
+  }, [shownView, query, sort])
   const order = useMemo(() => entries.map((e) => e.path), [entries])
   const current = prune(selection, order)
   const picked = entries.filter((e) => current.paths.includes(e.path))
@@ -161,6 +178,7 @@ export function Drive({
   const fail = (error: unknown) => shell.notify(message(error), 'error')
 
   const go = (next: string) => {
+    if (navigating) return
     setSelection(EMPTY)
     setQuery('')
     onPath(next)
@@ -181,7 +199,7 @@ export function Drive({
     }
     // Into the folder on screen, a name already there keeps both, as in Drive (the gateway never
     // writes over a file). Elsewhere the listing is not at hand and the API says "já existe".
-    const taken = new Set(base === path && listing.result.state === 'ready' ? listing.result.data.items.map((i) => i.name) : [])
+    const taken = new Set(base === path && listed && !navigating ? listed.map((i) => i.name) : [])
     const byFolder = new Map<string, File[]>()
     for (const { file, folder } of items) {
       if (!file) continue
@@ -260,7 +278,7 @@ export function Drive({
   const one = picked.length === 1 ? picked[0] : null
 
   function onKey(event: KeyboardEvent) {
-    if (dialog || (event.target as HTMLElement).closest('input, textarea')) return
+    if (navigating || dialog || (event.target as HTMLElement).closest('input, textarea')) return
     const ctrl = event.ctrlKey || event.metaKey
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
@@ -330,6 +348,7 @@ export function Drive({
             return (
               <Button
                 key={p.slug}
+                disabled={navigating}
                 onClick={() => {
                   setRail(false)
                   if (!active) onProject(p.slug)
@@ -373,7 +392,7 @@ export function Drive({
   )
 
   const bulk = selectedPaths.length > 0
-  const total = listing.result.state === 'ready' ? listing.result.data.items.length : 0
+  const total = listed?.length ?? 0
 
   return (
     <Box
@@ -474,7 +493,7 @@ export function Drive({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flex: 1, minWidth: 0 }}>
               <Tooltip title="Pasta de cima">
                 <span>
-                  <IconButton size="small" aria-label="Pasta de cima" disabled={!path} onClick={() => go(parentOf(path))}>
+                  <IconButton size="small" aria-label="Pasta de cima" disabled={!path || navigating} onClick={() => go(parentOf(path))}>
                     <ArrowBack fontSize="small" />
                   </IconButton>
                 </span>
@@ -487,6 +506,7 @@ export function Drive({
                       key={c.path || '/'}
                       size="small"
                       color="inherit"
+                      disabled={navigating}
                       onClick={() => !last && go(c.path)}
                       aria-current={last ? 'location' : undefined}
                       onDragOver={(event) => {
@@ -550,7 +570,7 @@ export function Drive({
         <Box sx={{ px: { xs: 1, sm: 2 }, height: 48, flexShrink: 0, display: 'flex', alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
           {!bulk && (
             <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>
-              {listing.result.state === 'ready'
+              {listed
                 ? `${entries.length} ${entries.length === 1 ? 'item' : 'itens'}${query ? ` com "${query}"` : ''}`
                 : ''}
             </Typography>
@@ -615,7 +635,7 @@ export function Drive({
             }}
             onDrop={(event) => {
               event.preventDefault()
-              void dropInto(path, event)
+              if (!navigating) void dropInto(path, event)
             }}
             sx={{ flex: 1, minWidth: 0, overflow: 'auto', position: 'relative', outline: 'none' }}
           >
@@ -626,34 +646,43 @@ export function Drive({
                 ))}
               </Box>
             )}
-            {listing.result.state === 'error' && (
-              <Alert severity="error" sx={{ m: 2 }}>
-                {listing.result.error.message}
-              </Alert>
+            {navigating && (
+              <LinearProgress aria-label="Abrindo pasta" sx={{ position: 'sticky', top: 0, zIndex: 1, height: 3, mb: '-3px' }} />
             )}
-            {listing.result.state === 'ready' && entries.length === 0 && (
-              <Box sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', gap: 1, py: 10, px: 2, pointerEvents: 'none' }}>
-                <CloudUploadOutlined sx={{ fontSize: 72, color: 'text.disabled' }} />
-                <Typography variant="h6">{query ? 'Nada com esse nome aqui' : 'Pasta vazia'}</Typography>
-                {!query && <Typography color="text.secondary">Arraste arquivos ou pastas para cá, ou use "Novo".</Typography>}
-              </Box>
-            )}
-            {entries.length > 0 &&
-              (view === 'list' ? (
-                <ItemsList
-                  entries={entries}
-                  selected={selectedPaths}
-                  sort={sort}
-                  onSort={(key: SortKey) =>
-                    setSort((s) => ({ key, direction: s.key === key && s.direction === 'asc' ? 'desc' : 'asc' }))
-                  }
-                  locked={locked}
-                  handlers={handlers}
-                  compact={compact}
-                />
-              ) : (
-                <ItemsGrid entries={entries} selected={selectedPaths} locked={locked} handlers={handlers} />
-              ))}
+            <Box
+              inert={navigating}
+              aria-busy={navigating}
+              sx={{ opacity: navigating ? 0.45 : 1, transition: 'opacity 150ms', minHeight: '100%' }}
+            >
+              {shownView && 'error' in shownView && (
+                <Alert severity="error" sx={{ m: 2 }}>
+                  {shownView.error.message}
+                </Alert>
+              )}
+              {listed && entries.length === 0 && (
+                <Box sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', gap: 1, py: 10, px: 2, pointerEvents: 'none' }}>
+                  <CloudUploadOutlined sx={{ fontSize: 72, color: 'text.disabled' }} />
+                  <Typography variant="h6">{query ? 'Nada com esse nome aqui' : 'Pasta vazia'}</Typography>
+                  {!query && <Typography color="text.secondary">Arraste arquivos ou pastas para cá, ou use "Novo".</Typography>}
+                </Box>
+              )}
+              {entries.length > 0 &&
+                (view === 'list' ? (
+                  <ItemsList
+                    entries={entries}
+                    selected={selectedPaths}
+                    sort={sort}
+                    onSort={(key: SortKey) =>
+                      setSort((s) => ({ key, direction: s.key === key && s.direction === 'asc' ? 'desc' : 'asc' }))
+                    }
+                    locked={locked}
+                    handlers={handlers}
+                    compact={compact}
+                  />
+                ) : (
+                  <ItemsGrid entries={entries} selected={selectedPaths} locked={locked} handlers={handlers} />
+                ))}
+            </Box>
             {dropping && (
               <Box
                 aria-hidden="true"
