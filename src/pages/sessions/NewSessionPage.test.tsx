@@ -143,10 +143,28 @@ test('a project in use: no "Pedir sessão", and Marcar books from when it frees 
   expect(screen.getByRole('textbox', { name: 'Começa às' })).toHaveValue('17:30')
 })
 
-test('the summary says whether the project has internet, which the person cannot change here', async () => {
-  api().on('GET', '/v1/projects/painel', () => ({ body: { slug: 'painel', name: 'Painel', internet: true, lock: null } }))
+test('internet: a switch, off by default, only where the admin allows the project', async () => {
+  const calls = api()
+    .on('GET', '/v1/projects/painel', () => ({ body: { slug: 'painel', name: 'Painel', internet: true, lock: null } }))
+    .on('POST', '/v1/sessions', () => ({ status: 201, body: { id: 'new' } })).calls
   mount()
-  const summary = await screen.findByLabelText('Resumo')
-  expect(await within(summary).findByText(/Com internet: a sessão pode enviar dados do projeto para fora/)).toBeInTheDocument()
-  expect(screen.queryByRole('checkbox', { name: /internet/i })).toBeNull()
+  const toggle = await screen.findByRole('switch', { name: 'Acesso à internet nesta sessão' })
+  expect(toggle).not.toBeChecked()
+  const summary = screen.getByLabelText('Resumo')
+  expect(within(summary).getByText(/Sem internet/)).toBeInTheDocument()
+  await userEvent.click(toggle)
+  expect(within(summary).getByText(/Com internet: a sessão pode enviar dados do projeto para fora/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Pedir sessão' }))
+  await vi.waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ internet: true }))
+})
+
+test('a project without internet: no switch, and the request never asks for it', async () => {
+  const calls = api()
+    .on('GET', '/v1/projects/painel', () => ({ body: { slug: 'painel', name: 'Painel', internet: false, lock: null } }))
+    .on('POST', '/v1/sessions', () => ({ status: 201, body: { id: 'new' } })).calls
+  mount()
+  expect(await within(await screen.findByLabelText('Resumo')).findByText(/Sem internet/)).toBeInTheDocument()
+  expect(screen.queryByRole('switch', { name: /internet/ })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Pedir sessão' }))
+  await vi.waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).not.toHaveProperty('internet'))
 })

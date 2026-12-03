@@ -31,6 +31,8 @@ export interface SessionRequest {
   /** RFC 3339 with its offset (2026-12-04T09:00:00-03:00). */
   start?: string
   packages?: Partial<Record<Runtime, string[]>>
+  /** Only where the admin allows the project internet; off unless the person turns it on. */
+  internet?: boolean
 }
 
 /** The runtimes whose packages each IDE prepares. */
