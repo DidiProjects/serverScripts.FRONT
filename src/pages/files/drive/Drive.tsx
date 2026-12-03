@@ -18,6 +18,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Breadcrumbs from '@mui/material/Breadcrumbs'
 import Button from '@mui/material/Button'
+import CircularProgress from '@mui/material/CircularProgress'
 import Divider from '@mui/material/Divider'
 import Drawer from '@mui/material/Drawer'
 import Fab from '@mui/material/Fab'
@@ -36,7 +37,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { alpha, useTheme } from '@mui/material/styles'
-import { type DragEvent, type KeyboardEvent, type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import { type DragEvent, type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLoad } from '@/hooks/useLoad'
 import { bytes, dateTime } from '@/i18n/format'
 import { useShell } from '@/remote/shell'
@@ -72,6 +73,8 @@ function storedView(): View {
     return 'list'
   }
 }
+
+const PREPARING_RETRY_MS = 5000
 
 function message(error: unknown): string {
   return error instanceof ApiError || error instanceof Error ? error.message : 'Algo deu errado. Tente de novo.'
@@ -156,6 +159,13 @@ export function Drive({
   const shownView = listing.result.state === 'ready' ? listing.result.data : null
   const navigating = shownView !== null && shownView.at !== at
   const listed = shownView && 'items' in shownView ? shownView.items : null
+  // A new project, or a new member, waits up to a minute for its folder and group to reach the VM.
+  const preparing = shownView !== null && 'error' in shownView && shownView.error.code === 'project_preparing'
+  useEffect(() => {
+    if (!preparing) return
+    const timer = setTimeout(reload, PREPARING_RETRY_MS)
+    return () => clearTimeout(timer)
+  }, [preparing, shownView, reload])
 
   const entries = useMemo<Entry[]>(() => {
     if (!shownView || !('items' in shownView)) return []
@@ -665,7 +675,14 @@ export function Drive({
               aria-busy={navigating}
               sx={{ opacity: navigating ? 0.45 : 1, transition: 'opacity 150ms', minHeight: '100%' }}
             >
-              {shownView && 'error' in shownView && (
+              {preparing && (
+                <Box role="status" sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', gap: 1.5, py: 10, px: 2 }}>
+                  <CircularProgress size={32} />
+                  <Typography variant="h6">Preparando o projeto…</Typography>
+                  <Typography color="text.secondary">Os arquivos aparecem aqui em instantes.</Typography>
+                </Box>
+              )}
+              {shownView && 'error' in shownView && !preparing && (
                 <Alert severity="error" sx={{ m: 2 }}>
                   {shownView.error.message}
                 </Alert>
