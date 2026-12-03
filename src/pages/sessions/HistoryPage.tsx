@@ -14,8 +14,9 @@ import Typography from '@mui/material/Typography'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useLoad } from '@/hooks/useLoad'
-import { dateTime } from '@/i18n/format'
+import { bytes, dateTime } from '@/i18n/format'
 import { endReasons } from '@/i18n/messages'
+import { useShell } from '@/remote/shell'
 import { useApi } from '@/services/api'
 import { durationText, minutesOf } from '@/services/duration'
 import { projectsApi } from '@/services/projects'
@@ -28,12 +29,21 @@ const PERIODS = [
   { days: 90, label: 'Últimos 90 dias' },
 ]
 
-function gb(mb: number): string {
-  return `${(mb / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
+// MB below a gigabyte: a short session's peak read "0 GB" (production, 2026-12-03).
+function memory(mb: number): string {
+  return bytes(mb * 1024 * 1024)
 }
 
-function minutesOfSession(s: Session): number {
+function askedMinutes(s: Session): number {
   return s.duration ? minutesOf(s.duration) : Math.round(s.hours * 60)
+}
+
+/** The time it really ran: from its start to when it ended, which an early end makes shorter than
+ * what was asked (the history showed "4 h" for a 20-minute session). */
+function usedMinutes(s: Session): number {
+  const end = s.ended_at ?? s.ends_at
+  if (!s.starts_at || !end) return 0
+  return Math.max(0, Math.round((Date.parse(end) - Date.parse(s.starts_at)) / 60_000))
 }
 
 /** A share of what was asked, as a bar with its number beside it. */
@@ -49,7 +59,7 @@ function UsageBar({ label, value, asked, text }: { label: string; value: number;
         value={share}
         color={share > 85 ? 'warning' : 'primary'}
         aria-label={`${label}: ${Math.round(share)}% do pedido`}
-        sx={{ height: 6, borderRadius: '999px' }}
+        sx={{ height: 6, borderRadius: '999px', bgcolor: 'action.selected' }}
       />
       <Typography variant="caption" sx={{ textAlign: 'right' }}>
         {text}
@@ -61,6 +71,7 @@ function UsageBar({ label, value, asked, text }: { label: string; value: number;
 /** Sessões › Histórico: what ended, with its real use against what was asked. */
 export default function HistoryPage() {
   const api = useApi()
+  const shell = useShell()
   const [project, setProject] = useState('')
   const [days, setDays] = useState(30)
   const me = useLoad(() => projectsApi(api).me())
@@ -68,7 +79,13 @@ export default function HistoryPage() {
   const past = useLoad(() => sessionsApi(api).list('past', { project: project || undefined, from: since }), [project, since])
   const projects = me.result.state === 'ready' ? me.result.data.projects : []
   const items = past.result.state === 'ready' ? past.result.data.items : []
-  const total = items.reduce((sum, s) => sum + (s.starts_at ? minutesOfSession(s) : 0), 0)
+  const total = items.reduce((sum, s) => sum + usedMinutes(s), 0)
+  const me_ = shell.user.username
+  const ended = (s: Session) => {
+    if (s.state === 'cancelled') return 'cancelada'
+    if (s.end_reason === 'user') return s.owner === me_ ? 'você encerrou' : `${s.owner} encerrou`
+    return endReasons[s.end_reason ?? ''] ?? '—'
+  }
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 2 }}>
@@ -107,6 +124,7 @@ export default function HistoryPage() {
               <TableHead>
                 <TableRow>
                   <TableCell>Quando</TableCell>
+                  <TableCell>Quem</TableCell>
                   <TableCell>IDE</TableCell>
                   <TableCell>Projeto</TableCell>
                   <TableCell>Pedido</TableCell>
@@ -119,15 +137,16 @@ export default function HistoryPage() {
                 {items.map((s) => (
                   <TableRow key={s.id}>
                     <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{s.starts_at ? dateTime(s.starts_at) : '—'}</TableCell>
+                    <TableCell>{s.owner === me_ ? 'você' : s.owner}</TableCell>
                     <TableCell>{IDE_NAMES[s.ide]}</TableCell>
                     <TableCell>{s.project.name}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      {s.cpus} núcleos · {gb(s.memory_mb)}
+                      {s.cpus} núcleos · {memory(s.memory_mb)}
                     </TableCell>
                     <TableCell>
                       {s.usage ? (
                         <Box sx={{ display: 'grid', gap: 0.5 }}>
-                          <UsageBar label="memória" value={s.usage.max_memory_mb} asked={s.memory_mb} text={gb(s.usage.max_memory_mb)} />
+                          <UsageBar label="memória" value={s.usage.max_memory_mb} asked={s.memory_mb} text={memory(s.usage.max_memory_mb)} />
                           <UsageBar
                             label="núcleos"
                             value={s.usage.avg_cpus}
@@ -146,8 +165,13 @@ export default function HistoryPage() {
                         </Typography>
                       )}
                     </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{durationText(minutesOfSession(s))}</TableCell>
-                    <TableCell>{s.state === 'cancelled' ? 'cancelada' : (endReasons[s.end_reason ?? ''] ?? '—')}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      {s.starts_at ? durationText(usedMinutes(s)) : '—'}
+                      <Typography component="span" variant="caption" color="text.secondary">
+                        {' '}de {durationText(askedMinutes(s))}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>{ended(s)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

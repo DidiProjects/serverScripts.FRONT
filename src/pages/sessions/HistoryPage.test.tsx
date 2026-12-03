@@ -56,3 +56,27 @@ test('what ended, with real use against what was asked; project and period narro
   await userEvent.click(await screen.findByRole('option', { name: 'Painel' }))
   await vi.waitFor(() => expect(calls.at(-1)?.path).toMatch(/state=past&project=painel&from=/))
 })
+
+test("another member's session says whose it is, and the time it really ran", async () => {
+  fakeApi()
+    .on('GET', '/v1/me', () => ({ body: ME }))
+    .on('GET', '/v1/sessions', () => ({
+      body: {
+        items: [
+          ended({ id: 'x', owner: 'bia', end_reason: 'user', ended_at: '2026-12-02T14:25:00Z', usage: { max_memory_mb: 300, avg_cpus: 0.2 } }),
+        ],
+      },
+    }))
+  render(
+    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })}>
+      <HistoryPage />
+    </WithShell>,
+  )
+  const table = await screen.findByRole('table', { name: 'Histórico' })
+  const [, row] = within(table).getAllByRole('row')
+  expect(row).toHaveTextContent('bia')
+  expect(row).toHaveTextContent('bia encerrou')
+  expect(row).toHaveTextContent('20 min de 3 h')
+  expect(row).toHaveTextContent('300 MB')
+  expect(screen.getByText(/de sessão no período/)).toHaveTextContent('20 min')
+})
