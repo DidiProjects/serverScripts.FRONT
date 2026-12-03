@@ -24,7 +24,9 @@ export interface Session {
     failed: { runtime: string; package: string; reason: string }[]
   } | null
   starts_at: string | null
+  /** When it is due to end; `ended_at` is when it did (earlier, when ended or idle). */
   ends_at: string | null
+  ended_at?: string | null
   open_url: string | null
   idle?: { minutes: number; warn_at: number; end_at: number } | null
   usage?: { max_memory_mb: number; avg_cpus: number } | null
