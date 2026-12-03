@@ -27,11 +27,13 @@ export function isoDuration(minutes: number): string {
   return `PT${h ? `${h}H` : ''}${m || !h ? `${m}M` : ''}`
 }
 
-/** Minutes from an ISO 8601 duration of hours and minutes (the API's PT…H…M). */
+/** Minutes from an ISO 8601 duration. The API writes whole days with D: 24 h comes as "P1D" and
+ * 26 h as "P1DT2H" (Pydantic), which broke the session form when the admin's maximum was 24 h. */
 export function minutesOf(iso: string): number {
-  const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(iso)
-  if (!match) throw new Error(`not a duration: ${iso}`)
-  return Number(match[1] ?? 0) * 60 + Number(match[2] ?? 0) + Math.round(Number(match[3] ?? 0) / 60)
+  const match = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(iso)
+  if (!match || iso === 'P' || iso.endsWith('T')) throw new Error(`not a duration: ${iso}`)
+  const [, days, hours, minutes, seconds] = match
+  return Number(days ?? 0) * 1440 + Number(hours ?? 0) * 60 + Number(minutes ?? 0) + Math.round(Number(seconds ?? 0) / 60)
 }
 
 /** "3 h 30 min", "45 min", "2 h". */
