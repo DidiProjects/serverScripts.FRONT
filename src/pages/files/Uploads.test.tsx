@@ -138,3 +138,22 @@ test('the real options: endpoint, 16 MB parts, the token on every request, resum
   const file = new File(['x'], 'a.csv', { lastModified: 7 })
   expect(await options.fingerprint?.(file, options)).toBe('scripts:painel:dados/a.csv:a.csv:1:7')
 })
+
+test('a final refusal is not tried again; the network and the server failing are', async () => {
+  const { shouldRetry } = await import('@/services/uploads')
+  const refused = (status: number, code?: string) =>
+    Object.assign(new DetailedError('refused'), {
+      originalResponse: {
+        getStatus: () => status,
+        getHeader: () => undefined,
+        getBody: () => (code ? JSON.stringify({ code, status }) : ''),
+        getUnderlyingObject: () => null,
+      },
+    })
+  expect(shouldRetry(refused(409, 'already_exists'))).toBe(false)
+  expect(shouldRetry(refused(413, 'quota_exceeded'))).toBe(false)
+  expect(shouldRetry(refused(400))).toBe(false)
+  expect(shouldRetry(refused(409))).toBe(true)
+  expect(shouldRetry(refused(503))).toBe(true)
+  expect(shouldRetry(new Error('network down'))).toBe(true)
+})
