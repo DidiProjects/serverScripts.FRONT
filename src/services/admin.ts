@@ -71,9 +71,8 @@ export const adminApi = (api: Api) => ({
   endSession: (id: string) => api.post(`/v1/admin/sessions/${id}/end`),
   extendSession: (id: string, duration: string) => api.post(`/v1/admin/sessions/${id}/extend`, { duration }),
   setClass: (jobId: number, jobClass: string) => api.post(`/v1/admin/jobs/${jobId}/class`, { job_class: jobClass }),
-  settings: () => api.get<{ settings: Settings }>('/v1/admin/settings').then((r) => r.settings),
-  changeSettings: (changes: Partial<Settings>) =>
-    api.put<{ settings: Settings }>('/v1/admin/settings', changes).then((r) => r.settings),
+  settings: () => api.get<SettingsView>('/v1/admin/settings'),
+  changeSettings: (changes: Partial<Settings>) => api.put<SettingsView>('/v1/admin/settings', changes),
   classes: () => api.get<ClassLimit[]>('/v1/admin/classes'),
   changeClasses: (limits: Record<string, number | null>) => api.put<ClassLimit[]>('/v1/admin/classes', { limits }),
   projects: () => api.get<AdminProject[]>('/v1/admin/projects'),
@@ -134,6 +133,19 @@ export interface Range {
   min: number
   max: number
   default?: number
+}
+
+/** What Slurm gives sessions (null while the queue does not answer); session.cpus.max cannot pass
+ * its cores. */
+export interface NodeSize {
+  cpus: number
+  memory_mb: number
+  memory_mb_per_cpu: number
+}
+
+export interface SettingsView {
+  settings: Settings
+  node: NodeSize | null
 }
 
 /** The editable admin_settings (API 6.2); the shapes the API checks. */

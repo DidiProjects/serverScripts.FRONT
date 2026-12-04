@@ -47,6 +47,17 @@ test('the IDE comes from the card, cores carry their memory and the summary has 
   expect(calls.some((c) => c.path.includes('/v1/sessions/availability') && c.path.includes('duration=PT4H'))).toBe(true)
 })
 
+test('with the queue silent the memory is left out, never shown as zero', async () => {
+  fakeApi()
+    .on('GET', '/v1/me', () => ({ body: { ...ME, limits: { ...ME.limits, memory_mb_per_cpu: null } } }))
+    .on('GET', '/v1/projects/painel/packages', () => ({ body: { r: [], python: [], node: [] } }))
+    .on('GET', '/v1/sessions/availability', () => ({ body: { asap: null, windows: [], slot_minutes: 30 } }))
+  mount()
+  expect(await screen.findByText('A memória vem com os núcleos.')).toBeInTheDocument()
+  expect(screen.getByLabelText('Resumo')).toHaveTextContent('2 núcleos')
+  expect(screen.getByLabelText('Resumo')).not.toHaveTextContent('GB')
+})
+
 test('the duration is typed as hh:mm, in quarters of an hour, and goes as ISO 8601', async () => {
   const calls = api().on('POST', '/v1/sessions', () => ({ status: 201, body: { id: 'new' } })).calls
   mount()

@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography'
 import { type ReactNode, useState } from 'react'
 import { useLoad } from '@/hooks/useLoad'
 import { errorText } from '@/i18n/messages'
-import { adminApi, type ClassLimit, type Settings } from '@/services/admin'
+import { adminApi, type ClassLimit, type NodeSize, type Settings, type SettingsView } from '@/services/admin'
 import { ApiError, useApi } from '@/services/api'
 import { isWhole, WHOLE_INPUT } from './numeric'
 
@@ -28,7 +28,13 @@ const FIELD_REASONS: Record<string, string> = {
 }
 
 function reasonText(reason: string): string {
+  if (reason.startsWith('max above the node')) return 'O máximo passou dos núcleos do nó.'
   return FIELD_REASONS[reason] ?? (reason.startsWith('between') ? 'Valor fora do permitido.' : 'Valor inválido.')
+}
+
+function nodeText(node: NodeSize): string {
+  const gb = (node.memory_mb / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+  return `Nó: ${node.cpus} núcleos · ${gb} GB`
 }
 
 type Key = keyof Settings
@@ -48,7 +54,7 @@ export default function LimitsPage() {
     <Box sx={{ p: 3, display: 'grid', gap: 3 }}>
       <Typography variant="h1">Prioridades e limites</Typography>
       <ClassesCard classes={classes.result.data} onSaved={classes.set} />
-      <SettingsForm settings={settings.result.data} onSaved={settings.set} />
+      <SettingsForm view={settings.result.data} onSaved={settings.set} />
     </Box>
   )
 }
@@ -109,8 +115,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function SettingsForm({ settings, onSaved }: { settings: Settings; onSaved: (s: Settings) => void }) {
+function SettingsForm({ view, onSaved }: { view: SettingsView; onSaved: (v: SettingsView) => void }) {
   const api = useApi()
+  const { settings, node } = view
   const [draft, setDraft] = useState<Settings>(settings)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -171,7 +178,7 @@ function SettingsForm({ settings, onSaved }: { settings: Settings; onSaved: (s: 
     try {
       const saved = await adminApi(api).changeSettings(changes)
       onSaved(saved)
-      setDraft(saved)
+      setDraft(saved.settings)
       setMessage({ ok: true, text: 'Limites salvos.' })
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === 'invalid_request' && Object.keys(failure.fields).length) {
@@ -192,6 +199,11 @@ function SettingsForm({ settings, onSaved }: { settings: Settings; onSaved: (s: 
           {number('Mínimo', 'session.cpus', 'min')}
           {number('Máximo', 'session.cpus', 'max')}
           {number('Padrão', 'session.cpus', 'default')}
+          {node && (
+            <Typography color="text.secondary" sx={{ alignSelf: 'center' }}>
+              {nodeText(node)}
+            </Typography>
+          )}
         </Section>
         <Section title="Horas por sessão">
           {number('Mínimo', 'session.hours', 'min')}

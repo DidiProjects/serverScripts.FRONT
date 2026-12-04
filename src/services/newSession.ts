@@ -6,7 +6,8 @@ export type Runtime = 'r' | 'python' | 'node'
 export interface Limits {
   cpus: [number, number]
   cpus_default: number
-  memory_mb_per_cpu: number
+  /** From the session node in Slurm; null while the queue does not answer. */
+  memory_mb_per_cpu: number | null
   hours: [number, number]
   /** The same limits as ISO 8601 durations (PT1H, PT12H), which the hh:mm field uses. */
   duration: [string, string]
