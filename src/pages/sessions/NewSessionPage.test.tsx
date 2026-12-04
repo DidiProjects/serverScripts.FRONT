@@ -84,6 +84,18 @@ test('the duration is typed as hh:mm, in quarters of an hour, and goes as ISO 86
   })
 })
 
+test('while the request is on its way the button says so and spins', async () => {
+  let answer: (a: { status: number; body: unknown }) => void = () => {}
+  api().on('POST', '/v1/sessions', () => new Promise((resolve) => (answer = resolve)))
+  mount()
+  await userEvent.click(await screen.findByRole('button', { name: 'Pedir sessão' }))
+  const sending = await screen.findByRole('button', { name: /Pedindo sessão…/ })
+  expect(sending).toBeDisabled()
+  expect(within(sending).getByRole('progressbar')).toBeInTheDocument()
+  answer({ status: 201, body: { id: 'new' } })
+  expect(await screen.findByText('lista de sessões')).toBeInTheDocument()
+})
+
 test('packages follow the IDE and can be edited and restored; the request carries only what changed', async () => {
   const calls = api().on('POST', '/v1/sessions', () => ({ status: 201, body: { id: 'new' } })).calls
   mount()
