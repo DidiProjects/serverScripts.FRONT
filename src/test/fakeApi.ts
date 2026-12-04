@@ -10,7 +10,8 @@ export interface Call {
   body: unknown
 }
 
-type Handler = (call: Call) => { status?: number; body?: unknown }
+type Answer = { status?: number; body?: unknown }
+type Handler = (call: Call) => Answer | Promise<Answer>
 
 export function problem(code: string, status: number, extra: Record<string, unknown> = {}) {
   return { status, body: { type: `https://scripts/errors/${code}`, title: code, status, code, request_id: 'r1', ...extra } }
@@ -32,7 +33,7 @@ export function fakeApi(base = 'http://api.test') {
     }
     calls.push(call)
     const handler = routes.get(`${method} ${url.pathname}`)
-    const answer = handler ? handler(call) : problem('not_found', 404)
+    const answer = handler ? await handler(call) : problem('not_found', 404)
     const status = answer.status ?? 200
     return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), {
       status,

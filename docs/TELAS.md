@@ -87,7 +87,8 @@ projeto funciona nos dois casos.
 - marcado: "Garantido: amanhã das 8h às 12h";
 - horas agendadas na semana: "6 de 40 h usadas".
 
-**Botão:** "Pedir sessão" ou "Marcar sessão".
+**Botão:** "Pedir sessão" ou "Marcar sessão". Enquanto o pedido vai à API, gira e diz "Pedindo
+sessão…" ou "Marcando sessão…".
 
 **Erros tratados:** `slot_taken` (recarrega os períodos: "Esse horário acabou de ser ocupado.
 Escolha outro."), `project_locked`, `limit_exceeded`, `weekly_hours_exceeded`,
