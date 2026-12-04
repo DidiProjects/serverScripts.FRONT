@@ -421,8 +421,17 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
                 {mode === 'scheduled' ? ` Até ${limits.weekly_scheduled_hours} h marcadas por semana.` : ''}
               </Typography>
               {error && <Alert severity="error">{error}</Alert>}
-              <Button variant="contained" size="large" disabled={sending || !ready} onClick={() => void submit()}>
-                {mode === 'scheduled' ? 'Marcar sessão' : 'Pedir sessão'}
+              <Button
+                variant="contained"
+                size="large"
+                disabled={!ready}
+                loading={sending}
+                loadingPosition="start"
+                onClick={() => void submit()}
+              >
+                {mode === 'scheduled'
+                  ? sending ? 'Marcando sessão…' : 'Marcar sessão'
+                  : sending ? 'Pedindo sessão…' : 'Pedir sessão'}
               </Button>
             </CardContent>
           </Card>
