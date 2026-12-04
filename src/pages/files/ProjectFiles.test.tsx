@@ -85,6 +85,56 @@ test('folders first, the IDE folder hidden; a click selects, a double click open
   expect(onPath).toHaveBeenCalledWith('dados')
 })
 
+test('a clicked row takes the keyboard: Enter opens like a double click, Delete asks to delete', async () => {
+  api()
+  const { onPath } = mount()
+  const [first, , third] = await rows()
+  await userEvent.click(first)
+  await userEvent.keyboard('{Enter}')
+  expect(onPath).toHaveBeenCalledWith('dados')
+
+  await userEvent.click(third)
+  await userEvent.keyboard('{Delete}')
+  expect(await screen.findByRole('dialog', { name: 'Apagar "vendas.csv"?' })).toBeInTheDocument()
+})
+
+test('Home and End pick the first and last item, Shift extends', async () => {
+  api()
+  mount()
+  const [, notebook] = await rows()
+  await userEvent.click(notebook)
+  await userEvent.keyboard('{End}')
+  const bar = () => screen.getByRole('toolbar', { name: 'Itens selecionados' })
+  expect(screen.getByRole('row', { selected: true })).toHaveTextContent('vendas.csv')
+  await userEvent.keyboard('{Shift>}{Home}{/Shift}')
+  expect(bar()).toHaveTextContent('3 selecionados')
+  await userEvent.keyboard('{Home}')
+  expect(screen.getByRole('row', { selected: true })).toHaveTextContent('dados')
+})
+
+test('Ctrl+X then Ctrl+V in another folder moves there; pasting where they are only says so', async () => {
+  const calls = api().on('POST', '/v1/projects/painel/files/move', () => ({ status: 200, body: { count: 1 } })).calls
+  const notify = vi.fn()
+  const view = (path: string) => (
+    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test', notify })}>
+      <ProjectFiles projects={PROJECTS} slug="painel" path={path} onPath={vi.fn()} onProject={vi.fn()} onClosed={vi.fn()} now={NOW} />
+    </WithShell>
+  )
+  const { rerender } = render(view(''))
+  const [, , csv] = await rows()
+  await userEvent.click(csv)
+  await userEvent.keyboard('{Control>}x{/Control}')
+  expect(notify).toHaveBeenCalledWith('"vendas.csv" recortado. Abra a pasta de destino e use Ctrl+V.', 'info')
+  await userEvent.keyboard('{Control>}v{/Control}')
+  expect(notify).toHaveBeenLastCalledWith(expect.stringMatching(/^Abra outra pasta para colar/), 'info')
+  expect(calls.some((c) => c.path.endsWith('/move'))).toBe(false)
+
+  rerender(view('dados'))
+  await userEvent.click(await screen.findByText('2025'))
+  await userEvent.keyboard('{Control>}v{/Control}')
+  await vi.waitFor(() => expect(calls.find((c) => c.path.endsWith('/move'))?.body).toEqual({ paths: ['vendas.csv'], to: 'dados' }))
+})
+
 test('going up is one click: the breadcrumb or the back arrow', async () => {
   api()
   const { onPath } = mount({ path: 'dados/2025' })

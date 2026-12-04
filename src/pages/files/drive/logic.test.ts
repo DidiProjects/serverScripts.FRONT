@@ -1,7 +1,7 @@
 import { foldersOf, pickedFolder } from './dropped'
 import { kindOf } from './kinds'
 import { canMove, crumbs, type Entry, matching, parentOf, sorted } from './model'
-import { EMPTY, prune, select, step } from './selection'
+import { edge, EMPTY, prune, select, step } from './selection'
 
 const at = '2026-12-01T10:00:00Z'
 const e = (name: string, type: 'file' | 'dir' = 'file', size = 1, modified_at = at): Entry => ({
@@ -41,6 +41,8 @@ test('selection like Drive: click, Ctrl toggles, Shift extends, arrows step, gon
   s = select(s, order, 'c', { toggle: true })
   expect(s.paths).toEqual(['b', 'd'])
   expect(step(EMPTY, order, 1, false).paths).toEqual(['a'])
+  expect(edge(EMPTY, order, true, false).paths).toEqual([order.at(-1)])
+  expect(edge({ paths: [order[1]], anchor: order[1] }, order, false, true).paths).toEqual(order.slice(0, 2))
   expect(step({ paths: ['a'], anchor: 'a' }, order, 1, true).paths).toEqual(['a', 'b'])
   expect(prune({ paths: ['a', 'x'], anchor: 'x' }, order)).toEqual({ paths: ['a'], anchor: 'a' })
 })

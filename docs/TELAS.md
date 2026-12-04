@@ -24,6 +24,7 @@ cores do portal; INFRA `docs/plano/UX-SERVIDOR.md`), ligado à API por `src/page
 | Barra lateral | "Novo" (Nova pasta, Enviar arquivos), árvore de pastas (carregadas ao abrir) e o espaço usado da cota |
 | Barra de cima | migalhas, busca, painel de detalhes, modos cartões / tabela / dois painéis |
 | Seleção | múltipla (Ctrl/Shift); Recortar + Colar move, Renomear, Apagar (com confirmação) em lote |
+| Teclado | Enter = duplo clique; Delete apaga (com confirmação); F2 renomeia; ↑/↓ e Home/End selecionam (Shift estende); Ctrl+A tudo; Esc limpa; Ctrl+X e, na pasta de destino, Ctrl+V movem; Backspace ou Alt+↑ sobe uma pasta |
 | Enviar | menu, botão ou arrastar para a pasta: vai pelo tus (`useUploads`), não pela árvore; a lista de envios fica acima, com Pausar/Continuar/Cancelar |
 | Ícones | pelo tipo (extensão), desenhados com `@mdi/js`; nada é carregado de CDN |
 | Sessão | "Voltar ao <IDE>" quando a pessoa tem sessão pronta no projeto; senão "Abrir num IDE" |
