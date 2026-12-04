@@ -50,7 +50,7 @@ import { type ItemHandlers, ItemsGrid, ItemsList } from './Items'
 import { KindIcon } from './KindIcon'
 import { kindOf } from './kinds'
 import { canMove, crumbs, type Entry, freeName, join, matching, nameOf, NO_PASSWORD_MANAGER, parentOf, type Sort, type SortKey, sorted } from './model'
-import { EMPTY, prune, select, type Selection, step } from './selection'
+import { edge, EMPTY, prune, select, type Selection, step } from './selection'
 import { UploadPanel } from './UploadPanel'
 
 const DRAG_TYPE = 'application/x-scripts-paths'
@@ -126,6 +126,8 @@ export function Drive({
   const [query, setQuery] = useState('')
   const [selection, setSelection] = useState<Selection>(EMPTY)
   const [dialog, setDialog] = useState<Dialog>(null)
+  // Ctrl+X keeps the paths here; Ctrl+V moves them into the folder open at that moment.
+  const [cut, setCut] = useState<string[]>([])
   const [menu, setMenu] = useState<MenuState>(null)
   // What the menu shows stays the last opened one while it fades out: computed from `menu`, a
   // file's menu turned into the folder's for the length of the closing animation.
@@ -228,22 +230,24 @@ export function Drive({
     if (foldersOf(items).length > 0) reload()
   }
 
-  async function act(work: () => Promise<unknown>, done: string) {
+  async function act(work: () => Promise<unknown>, done: string): Promise<boolean> {
     try {
       await work()
       shell.notify(done, 'success')
       setDialog(null)
       reload()
       onProjectChanged()
+      return true
     } catch (error) {
       fail(error)
+      return false
     }
   }
 
-  async function moveTo(paths: string[], to: string) {
-    if (locked || !canMove(paths, to)) return
+  async function moveTo(paths: string[], to: string): Promise<boolean> {
+    if (locked || !canMove(paths, to)) return false
     const label = paths.length === 1 ? `"${nameOf(paths[0])}"` : `${paths.length} itens`
-    await act(() => files.move(slug, paths, to), `${label} movido${paths.length === 1 ? '' : 's'} para ${to ? nameOf(to) : project?.name ?? 'o projeto'}.`)
+    return act(() => files.move(slug, paths, to), `${label} movido${paths.length === 1 ? '' : 's'} para ${to ? nameOf(to) : project?.name ?? 'o projeto'}.`)
   }
 
   const openEntry = (entry: Entry) => {
@@ -300,9 +304,25 @@ export function Drive({
     } else if ((event.key === 'Backspace' || (event.altKey && event.key === 'ArrowUp')) && path) {
       event.preventDefault()
       go(parentOf(path))
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      setSelection(edge(current, order, event.key === 'End', event.shiftKey))
     } else if (ctrl && event.key.toLowerCase() === 'a') {
       event.preventDefault()
       setSelection({ paths: order, anchor: order[0] ?? null })
+    } else if (ctrl && event.key.toLowerCase() === 'x' && selectedPaths.length && !locked) {
+      event.preventDefault()
+      setCut(selectedPaths)
+      const label = selectedPaths.length === 1 ? `"${nameOf(selectedPaths[0])}" recortado` : `${selectedPaths.length} itens recortados`
+      shell.notify(`${label}. Abra a pasta de destino e use Ctrl+V.`, 'info')
+    } else if (ctrl && event.key.toLowerCase() === 'v' && cut.length && !locked) {
+      event.preventDefault()
+      if (!canMove(cut, path)) {
+        shell.notify('Abra outra pasta para colar: os itens já estão aqui ou seriam colados dentro deles mesmos.', 'info')
+        return
+      }
+      const moving = cut
+      void moveTo(moving, path).then((moved) => moved && setCut((now) => (now === moving ? [] : now)))
     } else if (event.key === 'Escape') {
       setSelection(EMPTY)
     } else if (event.key === 'Delete' && selectedPaths.length && !locked) {
@@ -822,7 +842,9 @@ export function Drive({
           initial="Pasta sem nome"
           action="Criar"
           onClose={() => setDialog(null)}
-          onSubmit={(name) => act(() => files.mkdir(slug, join(path, name)), `Pasta "${name}" criada.`)}
+          onSubmit={async (name) => {
+            await act(() => files.mkdir(slug, join(path, name)), `Pasta "${name}" criada.`)
+          }}
         />
       )}
       {dialog?.kind === 'rename' && (

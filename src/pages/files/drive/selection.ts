@@ -36,6 +36,14 @@ export function step(current: Selection, order: string[], delta: number, extend:
   return select({ ...current, anchor: current.anchor ?? last ?? next }, order, next, { range: true })
 }
 
+/** Home and End: the first or last item, extending with Shift. */
+export function edge(current: Selection, order: string[], last: boolean, extend: boolean): Selection {
+  if (order.length === 0) return current
+  const target = last ? order[order.length - 1] : order[0]
+  if (!extend) return { paths: [target], anchor: target }
+  return select({ ...current, anchor: current.anchor ?? current.paths.at(-1) ?? target }, order, target, { range: true })
+}
+
 /** Keeps only what is still listed (after a reload, a rename or a delete). */
 export function prune(current: Selection, order: string[]): Selection {
   const paths = current.paths.filter((p) => order.includes(p))
