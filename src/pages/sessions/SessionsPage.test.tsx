@@ -155,12 +155,23 @@ test('the notice of a session just asked for goes away once it is ready', async 
   unmount()
 
   state = 'ready'
-  render(
+  const { unmount: unmount2 } = render(
     <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })} state={{ created: 's1' }}>
       <SessionsPage />
     </WithShell>,
   )
   expect(await screen.findByRole('link', { name: 'Abrir o RStudio' })).toBeInTheDocument()
+  expect(screen.queryByText(/Sessão pedida/)).not.toBeInTheDocument()
+  unmount2()
+
+  // Nor does it come back while the session is being ended.
+  state = 'ending'
+  render(
+    <WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })} state={{ created: 's1' }}>
+      <SessionsPage />
+    </WithShell>,
+  )
+  expect(await screen.findByLabelText('Sessão em Painel')).toBeInTheDocument()
   expect(screen.queryByText(/Sessão pedida/)).not.toBeInTheDocument()
 })
 
