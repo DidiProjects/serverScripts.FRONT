@@ -116,3 +116,25 @@ test('a username gets an invitation answered in the platform, with no link', asy
   expect(within(dialog).queryByRole('button', { name: 'Copiar link' })).toBeNull()
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ username: 'caio' })
 })
+
+test('revoking the invitation just sent takes its notice away', async () => {
+  const invitations: Record<string, unknown>[] = []
+  fakeApi()
+    .on('GET', '/v1/projects/painel/invitations', () => ({ body: invitations }))
+    .on('POST', '/v1/projects/painel/invitations', () => {
+      const sent = { ...PENDING, id: 'i4', email: null, username: 'caio' }
+      invitations.push(sent)
+      return { status: 201, body: { ...sent, link: null } }
+    })
+    .on('DELETE', '/v1/projects/painel/invitations/i4', () => {
+      invitations.pop()
+      return { status: 204 }
+    })
+  mount()
+  const dialog = await screen.findByRole('dialog')
+  await userEvent.type(within(dialog).getByLabelText('Convidar por e-mail ou usuário'), 'caio')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Convidar' }))
+  expect(await within(dialog).findByText(/Convite enviado para caio/)).toBeInTheDocument()
+  await userEvent.click(await within(dialog).findByRole('button', { name: 'Cancelar convite de caio' }))
+  await vi.waitFor(() => expect(within(dialog).queryByText(/Convite enviado para caio/)).toBeNull())
+})

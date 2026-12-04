@@ -228,7 +228,11 @@ export function ShareDialog({
                         <IconButton
                           edge="end"
                           aria-label={`Cancelar convite de ${invitation.email ?? invitation.username}`}
-                          onClick={() => void run(() => projects.revoke(project.slug, invitation.id), pending.reload)}
+                          onClick={() => {
+                            // The "sent" notice would still announce an invitation that no longer exists.
+                            if (sent?.to === (invitation.email ?? invitation.username)) setSent(null)
+                            void run(() => projects.revoke(project.slug, invitation.id), pending.reload)
+                          }}
                         >
                           <Close fontSize="small" />
                         </IconButton>
