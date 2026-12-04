@@ -70,7 +70,7 @@ Formulário à esquerda, resumo ao lado (fixo no desktop; abaixo do formulário 
 |---|---|
 | Projeto | projetos da pessoa |
 | IDE | vem do cartão; dá para trocar |
-| Núcleos | **autocomplete** dentro de `limits.cpus` (`GET /v1/me`), começando em `cpus_default`. Cada opção mostra a memória que traz ("4 núcleos · 9,6 GB"); não há campo de memória (plano, decisão 12.22) |
+| Núcleos | **autocomplete** dentro de `limits.cpus` (`GET /v1/me`), começando em `cpus_default`. Cada opção mostra a memória que traz ("4 núcleos · 9,6 GB"), lida do nó no Slurm; com a fila sem responder (`memory_mb_per_cpu` nulo) a memória some, nunca aparece como zero. Não há campo de memória (plano, decisão 12.22) |
 | Duração | campo **hh:mm**, entre `limits.duration` (ISO 8601), em passos de 15 min; enviado como ISO 8601 (`PT3H30M`) |
 | Quando | **Assim que possível** ou **Horário marcado** |
 | Horário marcado | **calendário** (MUI X `DateCalendar`, pt-BR) dos próximos 14 dias, só com os dias que têm período livre (`/v1/sessions/availability`); a **hora digitada** hh:mm, conferida contra os períodos livres do dia, que aparecem como atalhos; enviado em RFC 3339 com o fuso do navegador |
@@ -161,7 +161,9 @@ registrado). Atualiza ao vivo (`admin.queue_changed`).
 Classes com quanto cada uma pode ocupar; limites de sessão (núcleos, duração, simultâneas,
 horas semanais, antecedência); projetos (quantos por pessoa, espaço de um projeto novo, dias sem
 uso até apagar e aviso antes); inatividade (aviso e fim); folga sempre livre; janela da IA
-(liga/desliga, horário); projetos com classe alta e data de volta.
+(liga/desliga, horário); projetos com classe alta e data de volta. Ao lado dos núcleos por sessão,
+o tamanho do nó de sessões no Slurm ("Nó: 22 núcleos · 100,9 GB", `node` de
+`GET /v1/admin/settings`); um máximo acima dos núcleos do nó volta recusado no campo.
 
 ### 7. Reservas — `/scripts/admin/reservas`
 Calendário da semana com reservas de serviços, janela da IA e sessões agendadas (sem nomes de

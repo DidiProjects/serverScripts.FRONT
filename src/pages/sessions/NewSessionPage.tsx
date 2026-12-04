@@ -48,6 +48,11 @@ function gb(mb: number): string {
   return `${(mb / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`
 }
 
+/** The memory `cpus` cores bring, or null while the API could not read the node. */
+function memoryOf(cpus: number, perCpu: number | null): string | null {
+  return perCpu === null ? null : gb(cpus * perCpu)
+}
+
 function clock(at: Dayjs | string): string {
   return dayjs(at).format('HH:mm')
 }
@@ -230,7 +235,7 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
                     <Box component="li" key={key} {...props} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
                       <span>{cores(n)}</span>
                       <Typography component="span" color="text.secondary">
-                        {gb(n * limits.memory_mb_per_cpu)}
+                        {memoryOf(n, limits.memory_mb_per_cpu)}
                       </Typography>
                     </Box>
                   )}
@@ -238,7 +243,11 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
                     <TextField
                       {...input}
                       label="Núcleos"
-                      helperText={`${gb(cpus * limits.memory_mb_per_cpu)} de memória: ela vem com os núcleos.`}
+                      helperText={
+                        limits.memory_mb_per_cpu === null
+                          ? 'A memória vem com os núcleos.'
+                          : `${memoryOf(cpus, limits.memory_mb_per_cpu)} de memória: ela vem com os núcleos.`
+                      }
                     />
                   )}
                 />
@@ -370,7 +379,7 @@ function SessionForm({ me, initialIde }: { me: Me; initialIde: Ide }) {
                 <Typography component="dd" sx={{ m: 0, fontWeight: 700 }}>{project?.name}</Typography>
                 <Typography component="dt" color="text.secondary">Tamanho</Typography>
                 <Typography component="dd" sx={{ m: 0, fontWeight: 700 }}>
-                  {cores(cpus)} · {gb(cpus * limits.memory_mb_per_cpu)}
+                  {[cores(cpus), memoryOf(cpus, limits.memory_mb_per_cpu)].filter(Boolean).join(' · ')}
                 </Typography>
                 <Typography component="dt" color="text.secondary">Duração</Typography>
                 <Typography component="dd" sx={{ m: 0, fontWeight: 700 }}>{minutes !== null && !durationError ? durationText(minutes) : '—'}</Typography>

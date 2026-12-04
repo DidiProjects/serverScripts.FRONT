@@ -25,7 +25,7 @@ export default function ReservationsPage() {
     const day = new Date(hold.start).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })
     days.set(day, [...(days.get(day) ?? []), hold])
   }
-  const window = settings.result.state === 'ready' ? settings.result.data['llm.window'] : null
+  const window = settings.result.state === 'ready' ? settings.result.data.settings['llm.window'] : null
   return (
     <Box sx={{ p: 3, display: 'grid', gap: 2 }}>
       <Typography variant="h1">Reservas</Typography>

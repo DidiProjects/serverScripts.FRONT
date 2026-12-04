@@ -80,6 +80,25 @@ test('a refused value is marked on its field in words', async () => {
   expect(within(form).getByText(/veja os campos em vermelho/)).toBeInTheDocument()
 })
 
+test('the cores limit shows the node, and a max above it is refused in words', async () => {
+  fakeApi()
+    .on('GET', '/v1/admin/settings', () => ({
+      body: { settings: SETTINGS, node: { cpus: 22, memory_mb: 103334, memory_mb_per_cpu: 4697 } },
+    }))
+    .on('GET', '/v1/admin/classes', () => ({ body: CLASSES }))
+    .on('PUT', '/v1/admin/settings', () =>
+      problem('invalid_request', 422, { fields: { 'session.cpus': "max above the node's 22 cores" } }),
+    )
+  mount()
+  const form = await screen.findByLabelText('Limites')
+  expect(within(form).getByText('Nó: 22 núcleos · 100,9 GB')).toBeInTheDocument()
+  const max = within(form).getAllByLabelText('Máximo')[0]
+  await userEvent.clear(max)
+  await userEvent.type(max, '23')
+  await userEvent.click(within(form).getByRole('button', { name: 'Salvar limites' }))
+  expect(await within(form).findByText('O máximo passou dos núcleos do nó.')).toBeInTheDocument()
+})
+
 test('class limits: empty is no limit', async () => {
   const calls = api().on('PUT', '/v1/admin/classes', () => ({ body: CLASSES })).calls
   mount()
