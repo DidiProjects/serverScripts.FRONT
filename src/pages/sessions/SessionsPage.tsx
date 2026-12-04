@@ -48,6 +48,9 @@ const OFFERS: Record<IdeOption['id'], string> = {
  * origin. */
 const PICTURES: Record<IdeOption['id'], string> = { jupyter, rstudio, vscode, terminal }
 
+// Not 'ending': the notice came back while a session was being ended (production, 2026-12-03).
+const ON_ITS_WAY = new Set(['scheduled', 'preparing', 'queued', 'starting'])
+
 /** Sessões › Iniciar (docs/TELAS.md section 3): the open sessions, then one card per IDE. */
 export default function SessionsPage() {
   const api = useApi()
@@ -59,7 +62,7 @@ export default function SessionsPage() {
   // The notice stays only while the session just asked for is on its way: once it is ready, its card
   // has the button that opens it.
   const items = active.result.state === 'ready' ? active.result.data.items : []
-  const waiting = created !== undefined && items.some((s) => s.id === created && s.state !== 'ready')
+  const waiting = created !== undefined && items.some((s) => s.id === created && ON_ITS_WAY.has(s.state))
   const reload = active.reload
 
   useEvents(LIVE_TYPES, reload)
