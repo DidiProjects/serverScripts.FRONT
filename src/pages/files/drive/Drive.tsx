@@ -867,6 +867,7 @@ export function Drive({
       {dialog?.kind === 'delete' && (
         <DeleteDialog
           paths={dialog.paths}
+          folders={entries.filter((e) => e.type === 'dir' && dialog.paths.includes(e.path)).length}
           onClose={() => setDialog(null)}
           onConfirm={() =>
             act(

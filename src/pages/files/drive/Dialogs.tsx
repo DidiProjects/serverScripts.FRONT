@@ -95,10 +95,13 @@ export function NameDialog({
 
 export function DeleteDialog({
   paths,
+  folders,
   onConfirm,
   onClose,
 }: {
   paths: string[]
+  /** How many of `paths` are folders: only then does the warning speak of their contents. */
+  folders: number
   onConfirm: () => Promise<void>
   onClose: () => void
 }) {
@@ -109,8 +112,9 @@ export function DeleteDialog({
       <DialogTitle id="delete-dialog-title">{one ? `Apagar "${nameOf(paths[0])}"?` : `Apagar ${paths.length} itens?`}</DialogTitle>
       <DialogContent>
         <Typography color="text.secondary">
-          {one ? 'Uma pasta vai com tudo o que tem dentro.' : 'Pastas vão com tudo o que têm dentro.'} Não há lixeira: não dá
-          para desfazer.
+          {folders === 1 && 'A pasta vai com tudo o que tem dentro. '}
+          {folders > 1 && 'As pastas vão com tudo o que têm dentro. '}
+          Não há lixeira: não dá para desfazer.
         </Typography>
       </DialogContent>
       <DialogActions>

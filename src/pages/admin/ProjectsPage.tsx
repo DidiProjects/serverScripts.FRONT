@@ -14,10 +14,11 @@ import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
+import { useEvents } from '@/hooks/useEvents'
 import { useLoad } from '@/hooks/useLoad'
 import { bytes, date } from '@/i18n/format'
 import { errorText } from '@/i18n/messages'
-import { type AdminProject, adminApi, type ProjectChange } from '@/services/admin'
+import { type AdminProject, adminApi, type ProjectChange, type UsageChanged } from '@/services/admin'
 import { ApiError, useApi } from '@/services/api'
 import { DECIMAL_INPUT, isDecimal } from './numeric'
 
@@ -37,7 +38,12 @@ type Pending =
 export default function ProjectsPage() {
   const api = useApi()
   const admin = adminApi(api)
-  const { result, reload } = useLoad(() => admin.projects())
+  const { result, reload, set } = useLoad(() => admin.projects())
+  useEvents(['project.usage_changed'], (event) => {
+    const usage = event.data as UsageChanged
+    if (result.state !== 'ready') return
+    set(result.data.map((p) => (p.slug === usage.project ? { ...p, used_bytes: usage.used, quota_bytes: usage.quota } : p)))
+  })
   const [pending, setPending] = useState<Pending | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [openedAt] = useState(() => Date.now())

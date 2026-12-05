@@ -4,10 +4,11 @@ import Button from '@mui/material/Button'
 import PersonAddAlt from '@mui/icons-material/PersonAddAlt'
 import { type ReactNode, useState } from 'react'
 import { Link as RouterLink } from 'react-router'
+import { useEvents } from '@/hooks/useEvents'
 import { useLoad } from '@/hooks/useLoad'
 import { useShell } from '@/remote/shell'
 import { useApi } from '@/services/api'
-import { type ProjectDetail, type ProjectSummary, projectsApi } from '@/services/projects'
+import { type ProjectDetail, type ProjectSummary, projectsApi, type UsageChanged } from '@/services/projects'
 import { IDE_NAMES, sessionsApi } from '@/services/sessions'
 import { CloseProject } from './CloseProject'
 import { Drive } from './drive/Drive'
@@ -107,6 +108,11 @@ export function ProjectFiles({
   const [openedAt] = useState(() => Date.now())
   const detail = useLoad(() => projectsApi(api).project(slug), [slug])
   const project = detail.result.state === 'ready' ? detail.result.data : null
+  // What a session writes reaches the bar without a reload: the worker measures every minute.
+  useEvents(['project.usage_changed'], (event) => {
+    const usage = event.data as UsageChanged
+    if (project && usage.project === slug) detail.set({ ...project, disk: { used: usage.used, quota: usage.quota } })
+  })
   const mine = !project?.lock || project.lock.username === shell.user.username
   const [sharing, setSharing] = useState(false)
 

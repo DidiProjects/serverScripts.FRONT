@@ -185,9 +185,26 @@ test('right click: rename (F2 too) and delete, with the API refusal said', async
   fireEvent.keyDown(csv, { key: 'Delete' })
   const dialog = await screen.findByRole('dialog', { name: 'Apagar "vendas.csv"?' })
   expect(dialog).toHaveTextContent('Não há lixeira')
+  expect(dialog).not.toHaveTextContent('pasta')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Apagar' }))
   await vi.waitFor(() => expect(calls.find((c) => c.path.endsWith('/delete'))?.body).toEqual({ paths: ['vendas.csv'] }))
   expect(notify).toHaveBeenCalledWith('Já existe um arquivo ou pasta com esse nome aqui.', 'error')
+})
+
+test('the delete warning speaks of contents only when a folder goes', async () => {
+  api()
+  mount()
+  const [dados, notebook] = await rows()
+  await userEvent.click(dados)
+  fireEvent.keyDown(dados, { key: 'Delete' })
+  const one = await screen.findByRole('dialog', { name: 'Apagar "dados"?' })
+  expect(one).toHaveTextContent('A pasta vai com tudo o que tem dentro. Não há lixeira')
+  await userEvent.click(within(one).getByRole('button', { name: 'Cancelar' }))
+
+  fireEvent.click(notebook, { shiftKey: true })
+  fireEvent.keyDown(notebook, { key: 'Delete' })
+  const two = await screen.findByRole('dialog', { name: 'Apagar 2 itens?' })
+  expect(two).toHaveTextContent('A pasta vai com tudo o que tem dentro.')
 })
 
 test('select all and move: browse into a folder and "Mover aqui"', async () => {
