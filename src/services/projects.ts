@@ -30,6 +30,14 @@ export interface ProjectDetail {
   lock: { session_id: string; username: string; by: string; state: string; until: string } | null
 }
 
+/** Live event `project.usage_changed`: the bytes XFS counts for the project, after a write, an
+ * upload or a delete (to members and the admin). */
+export interface UsageChanged {
+  project: string
+  used: number
+  quota: number
+}
+
 /** A pending invitation, to an e-mail or to a username; an e-mail's link only comes once, in the
  * answer that creates it. */
 export interface Invitation {
