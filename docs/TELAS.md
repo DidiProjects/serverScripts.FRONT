@@ -21,7 +21,7 @@ cores do portal; INFRA `docs/plano/UX-SERVIDOR.md`), ligado à API por `src/page
 | Elemento | Comportamento |
 |---|---|
 | Seletor de projeto | projetos da pessoa (`GET /v1/me`); lembra o último escolhido |
-| Barra lateral | "Novo" (Nova pasta, Enviar arquivos), árvore de pastas (carregadas ao abrir) e o espaço usado da cota |
+| Barra lateral | "Novo" (Nova pasta, Enviar arquivos), árvore de pastas (carregadas ao abrir) e o espaço usado da cota, que acompanha ao vivo (`project.usage_changed`) o que uma sessão grava |
 | Barra de cima | migalhas, busca, painel de detalhes, modos cartões / tabela / dois painéis |
 | Seleção | múltipla (Ctrl/Shift); Recortar + Colar move, Renomear, Apagar (com confirmação) em lote |
 | Teclado | Enter = duplo clique; Delete apaga (com confirmação); F2 renomeia; ↑/↓ e Home/End selecionam (Shift estende); Ctrl+A tudo; Esc limpa; Ctrl+X e, na pasta de destino, Ctrl+V movem; Backspace ou Alt+↑ sobe uma pasta |

@@ -98,6 +98,13 @@ export const adminApi = (api: Api) => ({
     api.put<Record<'r' | 'python' | 'node', string[]>>(`/v1/admin/package-defaults/${runtime}`, { packages }),
 })
 
+/** Live event `project.usage_changed`: what XFS counts for a project now (bytes only). */
+export interface UsageChanged {
+  project: string
+  used: number
+  quota: number
+}
+
 export interface AdminProject {
   slug: string
   name: string
