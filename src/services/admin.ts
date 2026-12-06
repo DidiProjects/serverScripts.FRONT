@@ -86,6 +86,10 @@ export const adminApi = (api: Api) => ({
   registerClient: (body: ClientCreate) => api.post<Client & { callback_secret: string }>('/v1/admin/clients', body),
   changeClient: (id: string, changes: Partial<ClientCreate> & { state?: 'active' | 'suspended' }) =>
     api.put<Client>(`/v1/admin/clients/${id}`, changes),
+  serviceOptions: (clientId: string) => api.get<ServiceOption[]>(`/v1/admin/clients/${clientId}/service-images`),
+  addServiceOption: (clientId: string, body: ServiceOptionCreate) =>
+    api.post<ServiceOption>(`/v1/admin/clients/${clientId}/service-images`, body),
+  retireServiceOption: (id: string) => api.del(`/v1/admin/service-images/${id}`),
   audit: (filters: { action?: string; project?: string; before?: number }) =>
     api.get<AuditRecord[]>(`/v1/admin/audit${query({ ...filters, limit: 100 })}`),
   egress: (filters: { decision?: string; before?: number }) =>
@@ -192,6 +196,24 @@ export interface Client {
   callback_url: string | null
   state: 'active' | 'suspended'
 }
+
+export interface ServiceOption {
+  id: string
+  name: string
+  image_ref: string
+  digest: string
+  models: string[]
+  health_route: string
+  preference: number
+  gpus: number
+  cpus: number
+  max_minutes: number
+  idle_minutes: number
+  state: 'active' | 'retired'
+  created_at: string
+}
+
+export type ServiceOptionCreate = Omit<ServiceOption, 'id' | 'digest' | 'state' | 'created_at'>
 
 export interface ClientCreate {
   authentik_client_id: string
