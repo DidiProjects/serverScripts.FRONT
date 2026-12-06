@@ -13,6 +13,7 @@ import { useLoad } from '@/hooks/useLoad'
 import { errorText } from '@/i18n/messages'
 import { adminApi, type Client, type ClientCreate } from '@/services/admin'
 import { ApiError, useApi } from '@/services/api'
+import ServiceOptions from './ServiceOptions'
 
 const EMPTY = { authentik_client_id: '', authentik_application: '', name: '', slurm_account: '' }
 
@@ -72,7 +73,12 @@ export default function ServicesPage() {
       )}
       {result.state === 'ready' &&
         result.data.map((client) => (
-          <ServiceCard key={client.id} client={client} onChange={(changes) => void run(() => admin.changeClient(client.id, changes))} />
+          <ServiceCard
+            key={client.id}
+            client={client}
+            onChange={(changes) => void run(() => admin.changeClient(client.id, changes))}
+            run={run}
+          />
         ))}
       <Card variant="outlined" aria-label="Cadastrar serviço">
         <CardContent sx={{ display: 'grid', gap: 2 }}>
@@ -118,9 +124,11 @@ export default function ServicesPage() {
 function ServiceCard({
   client,
   onChange,
+  run,
 }: {
   client: Client
   onChange: (changes: Partial<ClientCreate> & { state?: 'active' | 'suspended' }) => void
+  run: (work: () => Promise<unknown>) => Promise<void>
 }) {
   const [url, setUrl] = useState(client.callback_url ?? '')
   return (
@@ -169,6 +177,7 @@ function ServiceCard({
             {client.state === 'active' ? 'Suspender' : 'Reativar'}
           </Button>
         </Box>
+        <ServiceOptions clientId={client.id} run={run} />
       </CardContent>
     </Card>
   )
