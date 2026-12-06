@@ -182,6 +182,7 @@ export interface Settings {
 export interface Client {
   id: string
   authentik_client_id: string
+  authentik_application: string | null
   name: string
   slurm_account: string
   client_class: 'normal' | 'fundo'
@@ -194,6 +195,7 @@ export interface Client {
 
 export interface ClientCreate {
   authentik_client_id: string
+  authentik_application: string
   name: string
   slurm_account: string
   client_class?: 'normal' | 'fundo'
