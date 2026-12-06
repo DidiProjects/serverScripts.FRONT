@@ -10,6 +10,7 @@ import { expectNoSpinners } from '@/test/spinners'
 const CLIENT = {
   id: 'c1',
   authentik_client_id: 'linkedinho',
+  authentik_application: 'linkedinho',
   name: 'linkedinho',
   slurm_account: 'svc-linkedinho',
   client_class: 'normal',
@@ -42,12 +43,14 @@ test('services: register shows the secret once; change class, address and suspen
   const form = screen.getByLabelText('Cadastrar serviço')
   expectNoSpinners()
   await userEvent.type(within(form).getByLabelText('Client ID no authentik'), 'trem')
+  await userEvent.type(within(form).getByLabelText('Aplicação no authentik (slug)'), 'serverscripts-trem')
   await userEvent.type(within(form).getByLabelText('Nome'), 'trem')
   await userEvent.type(within(form).getByLabelText('Conta no Slurm'), 'svc-trem')
   await userEvent.click(within(form).getByRole('button', { name: 'Cadastrar' }))
   expect(await screen.findByText('s3cr3t')).toBeInTheDocument()
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
     authentik_client_id: 'trem',
+    authentik_application: 'serverscripts-trem',
     name: 'trem',
     slurm_account: 'svc-trem',
     weekly_hours: null,

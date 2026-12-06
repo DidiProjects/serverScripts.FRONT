@@ -14,7 +14,7 @@ import { errorText } from '@/i18n/messages'
 import { adminApi, type Client, type ClientCreate } from '@/services/admin'
 import { ApiError, useApi } from '@/services/api'
 
-const EMPTY = { authentik_client_id: '', name: '', slurm_account: '' }
+const EMPTY = { authentik_client_id: '', authentik_application: '', name: '', slurm_account: '' }
 
 function optionalNumber(value: string): number | null {
   return value.trim() === '' ? null : Number(value)
@@ -43,6 +43,7 @@ export default function ServicesPage() {
   async function register() {
     const body: ClientCreate = {
       authentik_client_id: form.authentik_client_id.trim(),
+      authentik_application: form.authentik_application.trim(),
       name: form.name.trim(),
       slurm_account: form.slurm_account.trim(),
       weekly_hours: optionalNumber(form.weekly_hours),
@@ -83,6 +84,7 @@ export default function ServicesPage() {
             {(
               [
                 ['authentik_client_id', 'Client ID no authentik'],
+                ['authentik_application', 'Aplicação no authentik (slug)'],
                 ['name', 'Nome'],
                 ['slurm_account', 'Conta no Slurm'],
                 ['weekly_hours', 'Horas de reserva por semana'],
@@ -101,7 +103,7 @@ export default function ServicesPage() {
           <Box>
             <Button
               variant="contained"
-              disabled={!form.authentik_client_id || !form.name || !form.slurm_account}
+              disabled={!form.authentik_client_id || !form.authentik_application || !form.name || !form.slurm_account}
               onClick={() => void register()}
             >
               Cadastrar
@@ -134,7 +136,7 @@ function ServiceCard({
           />
         </Box>
         <Typography variant="body2" color="text.secondary">
-          {client.authentik_client_id} · conta {client.slurm_account} · {client.weekly_hours ?? '∞'} h por semana ·{' '}
+          {client.authentik_client_id} · aplicação {client.authentik_application ?? '—'} · conta {client.slurm_account} · {client.weekly_hours ?? '∞'} h por semana ·{' '}
           {client.max_reservation_cpus ?? 'sem limite de'} núcleos por reserva
         </Typography>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
