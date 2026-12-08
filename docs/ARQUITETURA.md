@@ -126,6 +126,8 @@ Regras:
   atualizam o item afetado sem recarregar a lista inteira.
 - **Fallback:** se o stream cair por mais de 30 s, as telas de sessão recarregam a cada 15 s até
   ele voltar.
+- **Admin:** Servidor, Fila, Reservas e Histórico recarregam a cada `admin.queue_changed`
+  (`useLive(ADMIN_LIVE, reload)`, com o mesmo fallback).
 - **Contagens regressivas** ("termina em 1 h 58 min") são calculadas no front a partir de
   `ends_at`, com `useNow` atualizando a cada 30 s; a API não manda evento por minuto.
 

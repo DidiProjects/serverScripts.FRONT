@@ -33,7 +33,7 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
 }
 
@@ -63,6 +63,7 @@ export interface Api {
   get<T>(path: string): Promise<T>
   post<T>(path: string, body?: unknown): Promise<T>
   put<T>(path: string, body?: unknown): Promise<T>
+  patch<T>(path: string, body?: unknown): Promise<T>
   del<T>(path: string, body?: unknown): Promise<T>
 }
 
@@ -71,6 +72,7 @@ export function apiFor(shell: ShellContext): Api {
     get: (path) => request(shell, path),
     post: (path, body) => request(shell, path, { method: 'POST', body }),
     put: (path, body) => request(shell, path, { method: 'PUT', body }),
+    patch: (path, body) => request(shell, path, { method: 'PATCH', body }),
     del: (path, body) => request(shell, path, { method: 'DELETE', body }),
   }
 }

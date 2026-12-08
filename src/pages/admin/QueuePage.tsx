@@ -10,10 +10,11 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { ADMIN_LIVE, useLive } from '@/hooks/useEvents'
 import { useLoad } from '@/hooks/useLoad'
 import { errorText } from '@/i18n/messages'
-import { adminApi, JOB_CLASSES, type QueueEntry } from '@/services/admin'
+import { adminApi, JOB_CLASSES, type QueueEntry, type ServiceQueueEntry } from '@/services/admin'
 import { ApiError, useApi } from '@/services/api'
 
 const IDES: Record<string, string> = {
@@ -22,10 +23,24 @@ const IDES: Record<string, string> = {
   vscode: 'VS Code',
   terminal: 'Terminal',
 }
-const REFRESH_MS = 15_000
+const SERVICE_STATES: Record<ServiceQueueEntry['state'], string> = {
+  queued: 'na fila',
+  starting: 'subindo',
+  running: 'rodando',
+}
+
+function clock(iso: string): string {
+  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+function serviceState(entry: ServiceQueueEntry): string {
+  if (entry.state === 'queued' && entry.expected_start) return `na fila · previsão ${clock(entry.expected_start)}`
+  if (entry.state === 'running' && entry.ends_at) return `rodando até ${clock(entry.ends_at)}`
+  return SERVICE_STATES[entry.state] ?? entry.state
+}
 
 /** Fila completa (docs/TELAS.md section 5): every live session with its class and resources;
- * change a job's class, give one more hour, end it. Refreshed every 15 s. */
+ * change a job's class, give one more hour, end it; and the services' sessions. Live. */
 export default function QueuePage() {
   const api = useApi()
   const { result, reload } = useLoad(() => adminApi(api).queue())
@@ -33,10 +48,7 @@ export default function QueuePage() {
   const [ending, setEnding] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    const timer = setInterval(reload, REFRESH_MS)
-    return () => clearInterval(timer)
-  }, [reload])
+  useLive(ADMIN_LIVE, reload)
 
   async function act(work: () => Promise<unknown>) {
     setError(null)
@@ -133,6 +145,53 @@ export default function QueuePage() {
                       Encerrar
                     </Button>
                   </>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Typography variant="h2">Sessões de serviço</Typography>
+      <Table size="small" aria-label="Sessões de serviço">
+        <TableHead>
+          <TableRow>
+            <TableCell>Serviço</TableCell>
+            <TableCell>Quem pediu</TableCell>
+            <TableCell>Estado</TableCell>
+            <TableCell>Recursos</TableCell>
+            <TableCell aria-label="Ações" />
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {result.data.services.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={5}>Nenhuma aberta.</TableCell>
+            </TableRow>
+          )}
+          {result.data.services.map((s) => (
+            <TableRow key={s.id}>
+              <TableCell>{s.service}</TableCell>
+              <TableCell>{s.client}</TableCell>
+              <TableCell>{serviceState(s)}</TableCell>
+              <TableCell>
+                {s.gpus > 0 ? `${s.gpus} GPU · ` : ''}
+                {s.cpus} núcleos · {s.minutes} min
+              </TableCell>
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                {ending === s.id ? (
+                  <>
+                    Encerrar?{' '}
+                    <Button size="small" color="error" onClick={() => void act(() => admin.endServiceSession(s.id))}>
+                      Encerrar
+                    </Button>
+                    <Button size="small" onClick={() => setEnding(null)}>
+                      Não
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="small" color="error" onClick={() => setEnding(s.id)}>
+                    Encerrar
+                  </Button>
                 )}
               </TableCell>
             </TableRow>

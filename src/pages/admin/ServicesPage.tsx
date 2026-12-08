@@ -4,7 +4,6 @@ import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Chip from '@mui/material/Chip'
-import MenuItem from '@mui/material/MenuItem'
 import Skeleton from '@mui/material/Skeleton'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
@@ -22,7 +21,7 @@ function optionalNumber(value: string): number | null {
 }
 
 /** Serviços externos (docs/TELAS.md section 8): the services the platform knows (their account is
- * born in authentik), class, quotas and webhook address; register, change and suspend. */
+ * born in authentik), quotas, webhook address and options; register, change and suspend. */
 export default function ServicesPage() {
   const api = useApi()
   const admin = adminApi(api)
@@ -84,7 +83,7 @@ export default function ServicesPage() {
         <CardContent sx={{ display: 'grid', gap: 2 }}>
           <Typography variant="h2">Cadastrar serviço</Typography>
           <Typography variant="body2" color="text.secondary">
-            A conta do serviço nasce no authentik (client credentials); aqui ela ganha classe e cotas.
+            A conta do serviço nasce no authentik (client credentials); aqui ela ganha cotas.
           </Typography>
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
             {(
@@ -148,17 +147,6 @@ function ServiceCard({
           {client.max_reservation_cpus ?? 'sem limite de'} núcleos por reserva
         </Typography>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-          <TextField
-            select
-            size="small"
-            label="Classe"
-            value={client.client_class}
-            onChange={(e) => onChange({ client_class: e.target.value as 'normal' | 'fundo' })}
-            sx={{ width: 140 }}
-          >
-            <MenuItem value="normal">normal</MenuItem>
-            <MenuItem value="fundo">fundo</MenuItem>
-          </TextField>
           <TextField
             size="small"
             label="Endereço dos webhooks (https)"
