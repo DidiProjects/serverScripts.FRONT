@@ -17,6 +17,7 @@ export interface Server {
   by_class: { job_class: string; cpus: number; jobs: number }[]
   reservations_today: Hold[]
   sessions_by_state: Record<string, number>
+  services_by_state: Record<string, number>
 }
 
 export interface QueueEntry {
@@ -34,8 +35,24 @@ export interface QueueEntry {
   slurm_job_id: number | null
 }
 
+/** A service session not ended: the service that asked and the option it got. */
+export interface ServiceQueueEntry {
+  id: string
+  client: string
+  service: string
+  state: 'queued' | 'starting' | 'running'
+  gpus: number
+  cpus: number
+  minutes: number
+  expected_start: string | null
+  started_at: string | null
+  ends_at: string | null
+  slurm_job_id: number | null
+}
+
 export interface AdminQueue {
   sessions: QueueEntry[]
+  services: ServiceQueueEntry[]
   reservations: Hold[]
 }
 
@@ -46,8 +63,10 @@ export interface HistoryEntry {
   at: string
   kind: 'person' | 'service'
   who: string
-  what: 'session' | 'llm_batch' | 'reservation'
+  what: 'session' | 'service_session' | 'llm_batch' | 'reservation'
   ide: string | null
+  service: string | null
+  gpus: number | null
   project: string | null
   cpus: number | null
   memory_mb: number | null
@@ -69,6 +88,7 @@ export const adminApi = (api: Api) => ({
   resume: () => api.post('/v1/admin/server/resume'),
   queue: () => api.get<AdminQueue>('/v1/admin/queue'),
   endSession: (id: string) => api.post(`/v1/admin/sessions/${id}/end`),
+  endServiceSession: (id: string) => api.post(`/v1/admin/service-sessions/${id}/end`),
   extendSession: (id: string, duration: string) => api.post(`/v1/admin/sessions/${id}/extend`, { duration }),
   setClass: (jobId: number, jobClass: string) => api.post(`/v1/admin/jobs/${jobId}/class`, { job_class: jobClass }),
   settings: () => api.get<SettingsView>('/v1/admin/settings'),

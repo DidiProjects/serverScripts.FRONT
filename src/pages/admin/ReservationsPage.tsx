@@ -2,6 +2,7 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Skeleton from '@mui/material/Skeleton'
 import Typography from '@mui/material/Typography'
+import { ADMIN_LIVE, useLive } from '@/hooks/useEvents'
 import { useLoad } from '@/hooks/useLoad'
 import { adminApi, type Hold } from '@/services/admin'
 import { useApi } from '@/services/api'
@@ -17,6 +18,7 @@ export default function ReservationsPage() {
   const admin = adminApi(api)
   const queue = useLoad(() => admin.queue())
   const settings = useLoad(() => admin.settings())
+  useLive(ADMIN_LIVE, queue.reload)
 
   if (queue.result.state === 'loading') return <Skeleton variant="rounded" height={240} sx={{ m: 3 }} />
   if (queue.result.state === 'error') return <Alert severity="error" sx={{ m: 3 }}>{queue.result.error.message}</Alert>

@@ -7,10 +7,17 @@ import LinearProgress from '@mui/material/LinearProgress'
 import Skeleton from '@mui/material/Skeleton'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
+import { ADMIN_LIVE, useLive } from '@/hooks/useEvents'
 import { useLoad } from '@/hooks/useLoad'
 import { errorText } from '@/i18n/messages'
 import { adminApi } from '@/services/admin'
 import { ApiError, useApi } from '@/services/api'
+
+const SERVICE_STATES: Record<string, string> = {
+  queued: 'na fila',
+  starting: 'subindo',
+  running: 'rodando',
+}
 
 const STATES: Record<string, string> = {
   ready: 'abertas',
@@ -31,6 +38,7 @@ export default function ServerPage() {
   const api = useApi()
   const { result, reload } = useLoad(() => adminApi(api).server())
   const [error, setError] = useState<string | null>(null)
+  useLive(ADMIN_LIVE, reload)
 
   async function toggle(paused: boolean) {
     setError(null)
@@ -87,6 +95,16 @@ export default function ServerPage() {
           <Typography>
             {Object.entries(server.sessions_by_state)
               .map(([state, count]) => `${count} ${STATES[state] ?? state}`)
+              .join(' · ') || 'Nenhuma agora.'}
+          </Typography>
+        </CardContent>
+      </Card>
+      <Card variant="outlined" aria-label="Sessões de serviço">
+        <CardContent>
+          <Typography variant="h2">Sessões de serviço</Typography>
+          <Typography>
+            {Object.entries(server.services_by_state)
+              .map(([state, count]) => `${count} ${SERVICE_STATES[state] ?? state}`)
               .join(' · ') || 'Nenhuma agora.'}
           </Typography>
         </CardContent>

@@ -16,6 +16,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import dayjs from 'dayjs'
 import { useState } from 'react'
+import { ADMIN_LIVE, useLive } from '@/hooks/useEvents'
 import { useLoad } from '@/hooks/useLoad'
 import { dateTime } from '@/i18n/format'
 import { endReasons, errorText } from '@/i18n/messages'
@@ -32,6 +33,14 @@ const KINDS: { value: HistoryKind; label: string }[] = [
 
 const PERIODS = [7, 30, 90]
 
+const SERVICE_ENDS: Record<string, string> = {
+  client: 'o serviço encerrou',
+  idle: 'ficou sem uso',
+  period: 'o tempo pedido acabou',
+  failed: 'houve uma falha na plataforma',
+  admin: 'o administrador encerrou',
+}
+
 const BATCH_STATES: Record<string, string> = {
   queued: 'na fila',
   running: 'rodando',
@@ -47,17 +56,20 @@ function gb(mb: number): string {
 
 function what(entry: HistoryEntry): string {
   if (entry.what === 'session') return `${IDE_NAMES[entry.ide as Ide] ?? entry.ide} · ${entry.project}`
+  if (entry.what === 'service_session') return `Sessão de serviço · ${entry.service}`
   if (entry.what === 'llm_batch') return `Lote de IA · ${entry.items_done ?? 0} de ${entry.items_total ?? 0} itens`
   return `Reserva · ${entry.cpus} núcleos`
 }
 
 function end(entry: HistoryEntry): string {
   if (entry.what === 'session') return endReasons[entry.end_reason ?? ''] ?? '—'
+  if (entry.what === 'service_session') return SERVICE_ENDS[entry.end_reason ?? ''] ?? '—'
   if (entry.what === 'llm_batch') return BATCH_STATES[entry.state] ?? entry.state
   return entry.state === 'active' ? 'ativa' : entry.state === 'cancelled' ? 'cancelada' : entry.state
 }
 
-/** Admin › Histórico: what people and services ran (sessions, AI batches, reservations). */
+/** Admin › Histórico: what people and services ran (sessions, service sessions, AI batches,
+ * reservations). Live. */
 export default function HistoryPage() {
   const api = useApi()
   const [kind, setKind] = useState<HistoryKind>('all')
@@ -65,6 +77,7 @@ export default function HistoryPage() {
   const [error, setError] = useState<string | null>(null)
   const since = dayjs().subtract(days, 'day').startOf('day').format()
   const history = useLoad(() => adminApi(api).history(kind, since), [kind, since])
+  useLive(ADMIN_LIVE, history.reload)
 
   async function cancel(id: string) {
     setError(null)
@@ -138,6 +151,7 @@ export default function HistoryPage() {
                     </TableCell>
                     <TableCell>{what(entry)}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      {entry.gpus ? `${entry.gpus} GPU · ` : ''}
                       {entry.cpus !== null ? `${entry.cpus} núcleos` : '—'}
                       {entry.memory_mb !== null ? ` · ${gb(entry.memory_mb)}` : ''}
                     </TableCell>
