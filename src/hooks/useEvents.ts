@@ -25,3 +25,19 @@ export function useEventsHealthy(): boolean {
   useEffect(() => streamFor(shell).onHealth(setHealthy), [shell])
   return healthy
 }
+
+const POLL_MS = 15_000
+
+/** `reload` on each live event of the given types, and every 15 s while the stream is down. */
+export function useLive(types: readonly string[], reload: () => void) {
+  const healthy = useEventsHealthy()
+  useEvents(types, reload)
+  useEffect(() => {
+    if (healthy) return
+    const timer = setInterval(reload, POLL_MS)
+    return () => clearInterval(timer)
+  }, [healthy, reload])
+}
+
+/** What the admin's server, queue, reservations and history screens follow. */
+export const ADMIN_LIVE = ['admin.queue_changed'] as const

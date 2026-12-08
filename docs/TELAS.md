@@ -151,13 +151,15 @@ Todas exigem `serverscripts:admin` com MFA. Nenhuma mostra nome nem conteúdo de
 ### 4. Servidor — `/scripts/admin/servidor`
 Ocupação de CPUs e memória por classe (barras empilhadas com legenda em texto), sessões abertas, na
 fila e agendadas hoje, disco total dos projetos, saúde dos serviços, linha do tempo do dia
-(reservas, janela da IA, sessões agendadas, agora). Ação **Pausar novas sessões / Liberar**, com
-faixa explicando o efeito.
+(reservas, janela da IA, sessões agendadas, agora), sessões de serviço abertas por estado. Ação
+**Pausar novas sessões / Liberar**, com faixa explicando o efeito. Atualiza ao vivo
+(`admin.queue_changed`), como Fila, Reservas e Histórico.
 
 ### 5. Fila completa — `/scripts/admin/fila`
 Tabela: o quê (IDE, lote, reserva), projeto ou serviço, pessoa, classe, estado, detalhe, recursos.
 Filtro por classe. Ações: mudar classe, +1 h, encerrar (confirmação na linha, com o motivo
-registrado). Atualiza ao vivo (`admin.queue_changed`).
+registrado). Abaixo, as sessões de serviço abertas: serviço, quem pediu, estado (previsão na fila,
+fim quando roda), recursos e encerrar com confirmação. Atualiza ao vivo (`admin.queue_changed`).
 
 ### 6. Prioridades e limites — `/scripts/admin/limites`
 Classes com quanto cada uma pode ocupar; limites de sessão (núcleos, duração, simultâneas,
@@ -173,12 +175,15 @@ pessoas, só "sessão agendada"). Nova reserva com validações exibidas antes d
 folga, sessões que seriam afetadas).
 
 ### 8. Serviços externos — `/scripts/admin/servicos`
-Serviços vinculados (a conta nasce no authentik), classe, cotas, uso na semana, avisos
-automáticos; editar e suspender.
+Serviços vinculados (a conta nasce no authentik), cotas, uso na semana, avisos automáticos;
+editar e suspender. Cada serviço lista só as opções ativas, na ordem em que são tentadas: arrastar
+(ou as setas) muda a ordem, a primeira tem prioridade. Cada opção é imagem, um modelo e recursos
+(GPUs, núcleos, minutos por sessão e ocioso); editar muda no lugar, aposentar pede confirmação e a
+tira da lista. Opção nova entra no fim.
 
 ### 9. Histórico — `/scripts/admin/historico`
-O que pessoas e serviços externos rodaram (`GET /v1/admin/history`): sessões, lotes de IA e
-reservas de serviços, filtráveis por Todos / Pessoas / Serviços externos e período. Lote em
+O que pessoas e serviços externos rodaram (`GET /v1/admin/history`): sessões, sessões de serviço,
+lotes de IA e reservas de serviços, filtráveis por Todos / Pessoas / Serviços externos e período. Lote em
 andamento: Cancelar. A IA não aparece em nenhuma tela das pessoas; `/scripts/admin/ia` redireciona
 para cá.
 

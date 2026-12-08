@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fakeShell } from '@/standalone/FakeShell'
 import { fakeApi } from '@/test/fakeApi'
@@ -25,7 +25,7 @@ function mount(page: React.ReactNode) {
   render(<WithShell shell={fakeShell({ apiBaseUrl: 'http://api.test' })}>{page}</WithShell>)
 }
 
-test('services: register shows the secret once; change class, address and suspend', async () => {
+test('services: register shows the secret once; change address and suspend', async () => {
   const { calls } = fakeApi()
     .on('GET', '/v1/admin/clients', () => ({ body: [CLIENT] }))
     .on('POST', '/v1/admin/clients', () => ({ status: 201, body: { ...CLIENT, id: 'c2', name: 'trem', callback_secret: 's3cr3t' } }))
@@ -63,58 +63,97 @@ const OPTION = {
   id: 'o1',
   name: 'trem-ia',
   image_ref: `ghcr.io/didiprojects/trem-ia@sha256:${'a'.repeat(64)}`,
-  digest: `sha256:${'a'.repeat(64)}`,
-  models: ['model.gguf'],
+  digest: 'a'.repeat(64),
+  model: 'model.gguf',
   health_route: '/health',
-  preference: 9,
+  preference: 1,
   gpus: 0,
   cpus: 18,
   max_minutes: 60,
   idle_minutes: 15,
-  state: 'active',
   created_at: '2026-12-06T20:00:00Z',
 }
+const GPU = { ...OPTION, id: 'o2', model: 'grande.gguf', gpus: 1, cpus: 4, preference: 2 }
 
-test('services: an option is registered with its resources and retired', async () => {
-  const { calls } = fakeApi()
-    .on('GET', '/v1/admin/clients', () => ({ body: [CLIENT] }))
-    .on('GET', '/v1/admin/clients/c1/service-images', () => ({ body: [OPTION] }))
-    .on('POST', '/v1/admin/clients/c1/service-images', () => ({ status: 201, body: OPTION }))
-    .on('DELETE', '/v1/admin/service-images/o1', () => ({ status: 204 }))
-  mount(<ServicesPage />)
-  const options = await screen.findByLabelText('Opções do serviço')
-  expect(await within(options).findByText('model.gguf')).toBeInTheDocument()
-
-  await userEvent.click(within(options).getByRole('button', { name: 'Aposentar' }))
-  await vi.waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true))
-
-  const add = within(options).getByRole('button', { name: 'Cadastrar opção' })
-  expect(add).toBeDisabled()
-  const fill = async (label: string, value: string) => {
-    const field = within(options).getByLabelText(label)
-    await userEvent.clear(field)
+async function fill(scope: HTMLElement, label: string, value: string) {
+  const field = within(scope).getByLabelText(label)
+  await userEvent.clear(field)
+  if (value) {
     await userEvent.click(field)
     await userEvent.paste(value)
   }
-  await fill('Serviço', 'trem-ia')
-  await fill('Preferência (1–9)', '9')
-  await fill('Imagem (ghcr…@sha256:…)', OPTION.image_ref)
-  await fill('Modelos (separados por vírgula)', 'a.gguf, b.gguf')
-  await fill('Núcleos', '18')
-  await fill('Minutos por sessão', '60')
-  await fill('Minutos ocioso', '15')
-  await userEvent.click(add)
+}
+
+test('services: options in their order, moved by drag or arrows, changed in place and retired', async () => {
+  const { calls } = fakeApi()
+    .on('GET', '/v1/admin/clients', () => ({ body: [CLIENT] }))
+    .on('GET', '/v1/admin/clients/c1/service-images', () => ({ body: [OPTION, GPU] }))
+    .on('PUT', '/v1/admin/clients/c1/services/trem-ia/order', () => ({ status: 204 }))
+    .on('PATCH', '/v1/admin/service-images/o1', () => ({ body: OPTION }))
+    .on('DELETE', '/v1/admin/service-images/o2', () => ({ status: 204 }))
+  mount(<ServicesPage />)
+  const order = await screen.findByRole('list', { name: 'Ordem de trem-ia' })
+  const [first, second] = within(order).getAllByRole('listitem')
+  expect(first).toHaveTextContent('1º')
+  expect(first).toHaveTextContent('model.gguf · 18 núcleos')
+  expect(second).toHaveTextContent('grande.gguf · 1 GPU · 4 núcleos')
+  expect(within(order).queryByText(/Aposentada/)).not.toBeInTheDocument()
+
+  fireEvent.dragStart(second)
+  fireEvent.dragOver(first)
+  fireEvent.drop(first)
+  await vi.waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ ids: ['o2', 'o1'] }))
+
+  await userEvent.click(within(order).getByRole('button', { name: 'Descer 1ª opção' }))
+  await vi.waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(2))
+  expect(calls.filter((c) => c.method === 'PUT')[1].body).toEqual({ ids: ['o2', 'o1'] })
+  expect(within(order).getByRole('button', { name: 'Subir 1ª opção' })).toBeDisabled()
+
+  await userEvent.click(within(first).getByRole('button', { name: 'Editar' }))
+  const edit = within(order).getByRole('listitem', { name: 'Editar 1ª opção' })
+  await fill(edit, 'Núcleos', '6')
+  await fill(edit, 'Modelo', '')
+  await userEvent.click(within(edit).getByRole('button', { name: 'Salvar' }))
+  await vi.waitFor(() =>
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ cpus: 6, model: null }),
+  )
+
+  const gpu = within(order).getAllByRole('listitem')[1]
+  await userEvent.click(within(gpu).getByRole('button', { name: 'Aposentar' }))
+  expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+  await userEvent.click(within(gpu).getByRole('button', { name: 'Confirmar' }))
+  await vi.waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true))
+})
+
+test('services: a new option names its service and one model, and goes last', async () => {
+  const { calls } = fakeApi()
+    .on('GET', '/v1/admin/clients', () => ({ body: [CLIENT] }))
+    .on('GET', '/v1/admin/clients/c1/service-images', () => ({ body: [OPTION] }))
+    .on('POST', '/v1/admin/clients/c1/service-images', () => ({ status: 201, body: GPU }))
+  mount(<ServicesPage />)
+  const options = await screen.findByRole('group', { name: 'Opções do serviço' })
+  await userEvent.click(await within(options).findByRole('button', { name: 'Nova opção' }))
+  const form = within(options).getByRole('group', { name: 'Nova opção' })
+  expect(within(form).getByLabelText('Serviço')).toHaveValue('trem-ia')
+  const save = within(form).getByRole('button', { name: 'Salvar' })
+  expect(save).toBeDisabled()
+  await fill(form, 'Imagem (ghcr…@sha256:…)', OPTION.image_ref)
+  await fill(form, 'Modelo', 'grande.gguf')
+  await fill(form, 'GPUs', '1')
+  await fill(form, 'Núcleos', '4')
+  await fill(form, 'Minutos por sessão', '60')
+  await fill(form, 'Minutos ocioso', '15')
+  await userEvent.click(save)
   await vi.waitFor(() =>
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
       name: 'trem-ia',
-      preference: 9,
       image_ref: OPTION.image_ref,
-      models: ['a.gguf', 'b.gguf'],
-      health_route: '/health',
-      gpus: 0,
-      cpus: 18,
+      model: 'grande.gguf',
+      gpus: 1,
+      cpus: 4,
       max_minutes: 60,
       idle_minutes: 15,
+      health_route: '/health',
     }),
   )
 })
@@ -122,7 +161,7 @@ test('services: an option is registered with its resources and retired', async (
 test('reservations by day, without whose, and the AI window', async () => {
   fakeApi()
     .on('GET', '/v1/admin/queue', () => ({
-      body: { sessions: [], reservations: [{ start: '2026-12-02T11:00:00Z', end: '2026-12-02T13:00:00Z', cpus: 8 }] },
+      body: { sessions: [], services: [], reservations: [{ start: '2026-12-02T11:00:00Z', end: '2026-12-02T13:00:00Z', cpus: 8 }] },
     }))
     .on('GET', '/v1/admin/settings', () => ({ body: { settings: { 'llm.window': { start: '01:00', hours: 6, cpus: 8 } } } }))
   mount(<ReservationsPage />)
