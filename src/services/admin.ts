@@ -109,6 +109,10 @@ export const adminApi = (api: Api) => ({
   serviceOptions: (clientId: string) => api.get<ServiceOption[]>(`/v1/admin/clients/${clientId}/service-images`),
   addServiceOption: (clientId: string, body: ServiceOptionCreate) =>
     api.post<ServiceOption>(`/v1/admin/clients/${clientId}/service-images`, body),
+  changeServiceOption: (id: string, changes: ServiceOptionChange) =>
+    api.patch<ServiceOption>(`/v1/admin/service-images/${id}`, changes),
+  orderServiceOptions: (clientId: string, service: string, ids: string[]) =>
+    api.put(`/v1/admin/clients/${clientId}/services/${encodeURIComponent(service)}/order`, { ids }),
   retireServiceOption: (id: string) => api.del(`/v1/admin/service-images/${id}`),
   audit: (filters: { action?: string; project?: string; before?: number }) =>
     api.get<AuditRecord[]>(`/v1/admin/audit${query({ ...filters, limit: 100 })}`),
@@ -217,23 +221,24 @@ export interface Client {
   state: 'active' | 'suspended'
 }
 
+/** An active option of a service; `preference` is its place in the order (1 is tried first). */
 export interface ServiceOption {
   id: string
   name: string
   image_ref: string
   digest: string
-  models: string[]
+  model: string | null
   health_route: string
   preference: number
   gpus: number
   cpus: number
   max_minutes: number
   idle_minutes: number
-  state: 'active' | 'retired'
   created_at: string
 }
 
-export type ServiceOptionCreate = Omit<ServiceOption, 'id' | 'digest' | 'state' | 'created_at'>
+export type ServiceOptionCreate = Omit<ServiceOption, 'id' | 'digest' | 'preference' | 'created_at'>
+export type ServiceOptionChange = Partial<Omit<ServiceOptionCreate, 'name'>>
 
 export interface ClientCreate {
   authentik_client_id: string
